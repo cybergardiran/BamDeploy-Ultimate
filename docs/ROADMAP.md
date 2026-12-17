@@ -29,9 +29,10 @@
 - [x] Root-capable host executor with explicit site-root allowlist, trusted artifact signature, dry-run default, approval gate, non-root ownership check, deployment lock and redacted audit log
 - [ ] Immutable release content policy
 - [x] Host-side activation gate requiring verified prior release, explicit health URL and automatic rollback on failed readiness check
-- [ ] Service-aware health checks, readiness windows and failure-injection tests
+- [ ] Service-aware readiness windows coordinated with release activation and service restart
 - [x] Nginx install/validate/reload adapter: root-only, dry-run default, explicit approval, backup/restore and nginx -t before reload
-- [ ] systemd install/validate/restart adapter behind capability checks (implementation added; CI and VPS validation pending)
+- [x] systemd live adapter with dry-run default, root/approval gates, non-root service account, unit verification, backup and rollback path (mocked failure-path CI tests)
+- [ ] systemd adapter validation on disposable Ubuntu VPS with real start/restart and rollback
 
 ## Phase 4 — data, domains and operations
 - [x] Bounded filesystem backup and restore into a new destination
