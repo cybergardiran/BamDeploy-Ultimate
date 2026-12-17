@@ -10,9 +10,9 @@ import re
 import shutil
 import subprocess
 import time
-from urllib.parse import urlsplit
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 from bamdeploy.health import check_http_health
 from bamdeploy.releases import (
@@ -162,7 +162,7 @@ def activate_release_with_systemd(
         raise ServiceActivationError(
             f"Readiness window expired; last service/HTTP probe did not pass (HTTP {last_health.get('status', 0)})."
         )
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - any post-switch failure must trigger rollback
         rollback_status = "not-attempted"
         service_rollback_status = "not-attempted"
         try:
@@ -172,7 +172,7 @@ def activate_release_with_systemd(
                 previous_release=previous_release,
             )
             rollback_status = "passed"
-        except Exception:
+        except Exception:  # noqa: BLE001 - report rollback failure without masking the primary failure
             rollback_status = "failed"
 
         if rollback_status == "passed":
