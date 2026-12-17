@@ -23,7 +23,7 @@ def make_site(tmp_path: Path) -> tuple[Path, Path]:
 
 
 def test_stage_writes_source_and_file_hash_manifest(tmp_path):
-    root, archive = make_site(tmp_path)
+    root, _archive = make_site(tmp_path)
     report = verify_release(root, "build-001")
     assert report["valid"] is True
     assert report["files_expected"] == 2
