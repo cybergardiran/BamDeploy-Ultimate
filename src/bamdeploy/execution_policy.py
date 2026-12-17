@@ -110,7 +110,7 @@ def validate_review_manifest(
             raise ExecutionPolicyError("Operation mutation and approval flags must be booleans.")
         if item["mutates_state"] and not item["approval_required"]:
             raise ExecutionPolicyError("Every mutating operation must require approval.")
-        if not isinstance(item.get("preconditions"), list) or not all(
+        if not isinstance(item.get("preconditions"), (list, tuple)) or not all(
             isinstance(value, str) for value in item["preconditions"]
         ):
             raise ExecutionPolicyError("Operation preconditions must be a string list.")
