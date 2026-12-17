@@ -34,6 +34,7 @@ from bamdeploy.releases import (
 )
 from bamdeploy.runtime import inspect_runtime
 from bamdeploy.scanner import scan_project
+from bamdeploy.service_activation import ServiceActivationError, activate_release_with_systemd
 from bamdeploy.shared import link_shared_paths
 from bamdeploy.signing import (
     SignatureError,
@@ -212,6 +213,16 @@ def main() -> int:
     systemd_apply.add_argument("--replace-existing", action="store_true")
     systemd_apply.add_argument("--enable", action="store_true", help="Enable service at boot; requires --apply and approval")
     systemd_apply.add_argument("--actor", default="local-operator")
+    service_activate = sub.add_parser("release-systemd-activate", help="Activate a verified release with systemd restart and HTTP readiness rollback")
+    service_activate.add_argument("site_root")
+    service_activate.add_argument("release_id")
+    service_activate.add_argument("--unit", required=True, help="Explicit systemd .service unit name")
+    service_activate.add_argument("--health-url", required=True, help="Explicit HTTP(S) readiness endpoint")
+    service_activate.add_argument("--readiness-timeout", type=float, default=30.0)
+    service_activate.add_argument("--probe-interval", type=float, default=1.0)
+    service_activate.add_argument("--request-timeout", type=float, default=2.0)
+    service_activate.add_argument("--apply", action="store_true")
+    service_activate.add_argument("--approve-mutations", action="store_true")
     nginx = sub.add_parser("nginx-config", help="Render a review-only Nginx site config; does not write or reload")
     nginx.add_argument("domain")
     nginx.add_argument("document_root")
@@ -325,6 +336,22 @@ def main() -> int:
                 environment_file=args.environment_file,
             ), None)
         except (SystemdUnitError, OSError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
+        return 0
+
+    if args.command == "release-systemd-activate":
+        try:
+            result = activate_release_with_systemd(
+                args.site_root, args.release_id, unit_name=args.unit,
+                health_url=args.health_url, apply=args.apply,
+                approve_mutations=args.approve_mutations,
+                readiness_timeout=args.readiness_timeout,
+                probe_interval=args.probe_interval,
+                request_timeout=args.request_timeout,
+            )
+            write_report(result, None)
+        except (ServiceActivationError, OSError) as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
             return 2
         return 0
