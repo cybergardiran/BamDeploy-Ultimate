@@ -7,7 +7,7 @@ from bamdeploy.systemd import SystemdUnitError, render_systemd_unit
 
 def test_renders_hardened_non_root_service_unit():
     result = render_systemd_unit(
-        "catalog-api.service",
+        "catalog.service",
         user="catalog",
         group="catalog",
         working_directory="/var/www/catalog/current",
