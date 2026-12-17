@@ -30,7 +30,7 @@
 - [ ] Immutable release content policy
 - [x] Host-side activation gate requiring verified prior release, explicit health URL and automatic rollback on failed readiness check
 - [ ] Service-aware health checks, readiness windows and failure-injection tests
-- [ ] Nginx install/validate/reload adapter behind capability checks
+- [x] Nginx install/validate/reload adapter: root-only, dry-run default, explicit approval, backup/restore and nginx -t before reload
 - [ ] systemd install/validate/restart adapter behind capability checks
 
 ## Phase 4 — data, domains and operations
