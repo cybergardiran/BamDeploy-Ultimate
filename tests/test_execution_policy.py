@@ -109,7 +109,7 @@ def test_rejects_rehashed_manifest_with_noncanonical_initialize_target(tmp_path)
 
 def test_rejects_rehashed_manifest_with_weakened_operation_approval(tmp_path):
     manifest = _manifest(tmp_path)
-    manifest["operations"][0]["approval_required"] = False
+    manifest["operations"][0]["mutates_state"] = False
     _redigest(manifest)
     with pytest.raises(ExecutionPolicyError, match="mutation/approval flags"):
         validate_review_manifest(manifest)
