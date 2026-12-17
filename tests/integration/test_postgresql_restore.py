@@ -7,7 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from bamdeploy.database import backup_postgresql, restore_postgresql_to_new_database
+from bamdeploy.database import (
+    backup_postgresql,
+    restore_postgresql_to_new_database,
+)
 
 
 pytestmark = pytest.mark.skipif(
