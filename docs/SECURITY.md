@@ -37,4 +37,7 @@ ZIP artifacts can be signed with Ed25519 detached signatures. Private keys are c
 ## Filesystem backups
 
 Filesystem backup archives contain regular files only; symlinks and special files are rejected. Archive creation is size-bounded, validates the generated ZIP and sets mode 0600. Restore uses the ZIP safety validator and requires a new destination; it never merges into or overwrites an existing tree. These backups do not include database state and are not application-consistent snapshots. Protect backup storage because it may contain secrets.
-\n## PostgreSQL backups\n\nPostgreSQL backup uses a fixed `pg_dump` argument list, disables password prompting, never accepts a password as a CLI argument, applies a timeout, and creates a new mode-0600 output. Authentication must be configured through protected libpq mechanisms outside the command line. The verifier uses `pg_restore --list` only; no database restore, migration, schema mutation or service operation is implemented. A successful archive listing is not a substitute for a tested restore drill.\n
+
+## PostgreSQL backups
+
+PostgreSQL backup uses a fixed `pg_dump` argument list, disables password prompting, never accepts a password as a CLI argument, applies a timeout, and creates a new mode-0600 output. Authentication must be configured through protected libpq mechanisms outside the command line. The verifier uses `pg_restore --list` only; no database restore, migration, schema mutation or service operation is implemented. A successful archive listing is not a substitute for a tested restore drill.
