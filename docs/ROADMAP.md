@@ -21,7 +21,7 @@
 - [x] Bounded ZIP extraction into new inactive release directories (validated paths, file types, size limits; CI passed on Python 3.11–3.13)
 - [x] SHA-256 source and per-file manifests with drift verification (CI passed on Python 3.11–3.13)
 - [ ] Immutable release content policy and externally trusted artifact signatures
-- [x] Detached Ed25519 artifact signing and explicit public-key verification (not yet enforced by staging)
+- [x] Detached Ed25519 artifact signing, trusted public-key verification and optional mandatory gate in release-stage
 - [x] Explicit shared file/directory linking into staged releases (existing shared data only; no copy or delete)
 - [x] HTTP health check and guarded automatic rollback primitive (CI passed on Python 3.11–3.13; no service restart)
 - [ ] Service-aware health checks, readiness windows and failure-injection tests
