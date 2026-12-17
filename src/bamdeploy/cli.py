@@ -19,6 +19,7 @@ from bamdeploy.deployment import DeploymentPlanError, create_deployment_plan
 from bamdeploy.execution_policy import ExecutionPolicyError, validate_review_manifest
 from bamdeploy.executor import SandboxExecutionError, execute_sandbox_manifest
 from bamdeploy.host_executor import HostExecutionError, execute_host_staging
+from bamdeploy.nginx_apply import NginxApplyError, apply_nginx_site
 from bamdeploy.operations import create_execution_manifest
 from bamdeploy.releases import (
     ReleaseError,
@@ -176,6 +177,19 @@ def main() -> int:
     nginx.add_argument("--certificate")
     nginx.add_argument("--private-key")
     nginx.add_argument("--json", dest="output")
+    nginx_apply = sub.add_parser("nginx-apply", help="Dry-run or install an Nginx site; root and explicit approval required to apply")
+    nginx_apply.add_argument("domain")
+    nginx_apply.add_argument("document_root")
+    nginx_apply.add_argument("--mode", choices=["static", "proxy", "php-fpm"], default="static")
+    nginx_apply.add_argument("--upstream-host", default="127.0.0.1")
+    nginx_apply.add_argument("--upstream-port", type=int)
+    nginx_apply.add_argument("--php-socket")
+    nginx_apply.add_argument("--certificate")
+    nginx_apply.add_argument("--private-key")
+    nginx_apply.add_argument("--apply", action="store_true")
+    nginx_apply.add_argument("--approve-mutations", action="store_true")
+    nginx_apply.add_argument("--replace-existing", action="store_true")
+    nginx_apply.add_argument("--actor", default="local-operator")
     sub.add_parser("doctor", help="Read-only host capability report; no service or config changes")
     sub.add_parser("tui", help="Launch the interactive terminal inspector")
     archive = sub.add_parser("inspect-zip", help="Inspect ZIP without extracting")
@@ -266,6 +280,22 @@ def main() -> int:
             )
             write_report(result, args.output)
         except (WebServerConfigError, OSError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
+        return 0
+
+    if args.command == "nginx-apply":
+        try:
+            result = apply_nginx_site(
+                args.domain, args.document_root, mode=args.mode,
+                upstream_host=args.upstream_host, upstream_port=args.upstream_port,
+                php_socket=args.php_socket, certificate=args.certificate,
+                private_key=args.private_key, apply=args.apply,
+                approve_mutations=args.approve_mutations,
+                replace_existing=args.replace_existing, actor=args.actor,
+            )
+            write_report(result, None)
+        except (NginxApplyError, WebServerConfigError, OSError) as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
             return 2
         return 0
