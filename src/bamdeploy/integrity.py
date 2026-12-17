@@ -53,7 +53,7 @@ def _hash_file(path: Path) -> tuple[int, str]:
     return size, digest.hexdigest()
 
 
-def _inventory(root: Path) -> dict[str, dict[str, int | str]]:
+def _inventory(root: Path, shared_root: Path | None = None) -> dict[str, dict[str, int | str]]:
     if root.is_symlink() or not root.is_dir():
         raise IntegrityError("Release must be a real directory.")
     files: dict[str, dict[str, int | str]] = {}
@@ -62,6 +62,8 @@ def _inventory(root: Path) -> dict[str, dict[str, int | str]]:
         for name in list(dirs):
             item = base / name
             if item.is_symlink():
+                if shared_root is None or not _is_shared_link(item, shared_root):
+                    raise IntegrityError(f"Unexpected or unsafe symlink: {item}")
                 dirs.remove(name)
                 continue
             if not item.is_dir():
@@ -72,11 +74,22 @@ def _inventory(root: Path) -> dict[str, dict[str, int | str]]:
             if relative == MANIFEST_NAME:
                 continue
             if item.is_symlink():
-                # Explicit shared-storage links are intentionally external to release hashes.
+                if shared_root is None or not _is_shared_link(item, shared_root):
+                    raise IntegrityError(f"Unexpected or unsafe symlink: {item}")
                 continue
             size, digest = _hash_file(item)
             files[relative] = {"size": size, "sha256": digest}
     return dict(sorted(files.items()))
+
+
+def _is_shared_link(path: Path, shared_root: Path) -> bool:
+    try:
+        target = path.resolve(strict=True)
+        shared = shared_root.resolve(strict=True)
+        target.relative_to(shared)
+        return target.exists() and (target.is_file() or target.is_dir())
+    except (OSError, ValueError):
+        return False
 
 
 def create_manifest(release_path: str | Path, source_archive: str | Path) -> dict:
@@ -113,7 +126,7 @@ def create_manifest(release_path: str | Path, source_archive: str | Path) -> dic
     }
 
 
-def verify_manifest(release_path: str | Path) -> dict:
+def verify_manifest(release_path: str | Path, shared_root: str | Path) -> dict:
     root = Path(release_path)
     manifest_path = root / MANIFEST_NAME
     if root.is_symlink() or not root.is_dir() or manifest_path.is_symlink():
@@ -144,7 +157,7 @@ def verify_manifest(release_path: str | Path) -> dict:
         except ValueError as exc:
             raise IntegrityError("Malformed SHA-256 value.") from exc
         expected[path.as_posix()] = {"size": size, "sha256": digest}
-    actual = _inventory(root)
+    actual = _inventory(root, Path(shared_root))
     missing = sorted(set(expected) - set(actual))
     extra = sorted(set(actual) - set(expected))
     changed = sorted(
