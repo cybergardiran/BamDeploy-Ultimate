@@ -61,6 +61,13 @@ bamdeploy sign-archive ./release.zip --private-key ./signing/private.pem --signa
 bamdeploy verify-signature ./release.zip --public-key ./signing/public.pem --signature ./release.zip.sig
 bamdeploy execution-plan /path/to/project /var/www/example.com --release-id build-001 --archive /path/to/site.zip
 bamdeploy validate-manifest ./manifest.json --allowed-site-root /var/www
+# One-command signed ZIP workflow (dry-run by default; no manifest file needed):
+bamdeploy deploy-zip /path/to/project /var/www/example.com /path/to/site.zip --release-id build-003 --allowed-site-root /var/www --public-key ./signing/public.pem --signature ./site.zip.sig
+# Apply staging only after reviewing the dry-run:
+bamdeploy deploy-zip /path/to/project /var/www/example.com /path/to/site.zip --release-id build-003 --allowed-site-root /var/www --public-key ./signing/public.pem --signature ./site.zip.sig --apply --approve-mutations
+# Optional health-guarded activation (requires an existing active release):
+bamdeploy deploy-zip /path/to/project /var/www/example.com /path/to/site.zip --release-id build-003 --allowed-site-root /var/www --public-key ./signing/public.pem --signature ./site.zip.sig --apply --approve-mutations --activate --health-url https://example.com/health
+
 # Host-side signed staging; first run is a dry-run:
 bamdeploy host-stage ./manifest.json --allowed-site-root /var/www --public-key ./signing/public.pem --signature ./site.zip.sig
 # Apply only after reviewing the plan and target ownership:
