@@ -8,6 +8,7 @@ from pathlib import Path
 
 from bamdeploy.archive import UnsafeArchiveError, inspect_zip
 from bamdeploy.backup import BackupError, create_filesystem_backup, restore_filesystem_backup
+from bamdeploy.build_plan import create_build_plan
 from bamdeploy.capabilities import probe_host_capabilities
 from bamdeploy.database import (
     DatabaseBackupError,
@@ -67,6 +68,7 @@ def main() -> int:
     for name, help_text in [
         ("scan", "Read-only project stack scan"),
         ("runtime", "Inspect declared runtime constraints without executing commands"),
+        ("build-plan", "Suggest framework dependency/build commands without executing them"),
     ]:
         command = sub.add_parser(name, help=help_text)
         command.add_argument("path")
@@ -443,6 +445,14 @@ def main() -> int:
         except TLSCheckError as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
             return 2
+
+    if args.command == "build-plan":
+        try:
+            write_report(create_build_plan(args.path), args.output)
+        except (OSError, ValueError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
+        return 0
 
     if args.command == "doctor":
         write_report(probe_host_capabilities(), None)
