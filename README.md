@@ -1,19 +1,20 @@
 # BamDeploy Ultimate
 
-Safety-first Linux project inspection and deployment automation. This repository is being developed in verified phases.
+Safety-first Linux project inspection and deployment automation. The project is delivered in verified phases; current features are inspection-only.
 
-## Current milestone: 0.1.0 foundation
+## Current milestone: 0.2.0 — analysis and terminal UI
 
-- Read-only project stack detection.
+- Read-only stack detection for common project manifests and framework dependencies.
+- Declared runtime constraints from Node, Python, PHP and Ruby metadata.
+- Interactive Textual terminal inspector.
 - Non-extracting ZIP safety inspection.
-- JSON reports.
-- Unit tests and GitHub Actions CI.
+- JSON reports, unit tests and GitHub Actions CI.
 
-**Not implemented yet:** deployment, privileged server changes, database migrations, DNS/TLS automation, rollback, backup/restore and DirectAdmin integration. Do not use this milestone to deploy production workloads.
+**Not implemented:** production deployment, privileged server changes, database migrations, DNS/TLS automation, rollback, backup/restore and DirectAdmin integration. Do not use this milestone to deploy production workloads.
 
 ## Requirements
 
-Python 3.11+. No API key, GitHub password, server credential or external service is needed for scanning.
+Python 3.11+. The terminal interface uses Textual. No API key, GitHub password, server credential or external service is needed for inspection.
 
 ## Development
 
@@ -29,9 +30,11 @@ ruff check .
 
 ```bash
 bamdeploy scan /path/to/project
+bamdeploy runtime /path/to/project
 bamdeploy inspect-zip /path/to/archive.zip
+bamdeploy tui
 ```
 
-Scanning is read-only. ZIP inspection never extracts or executes archive contents. Unknown projects fail closed and require manual review.
+Scanning reads metadata only. It does not execute project code, invoke package managers or install runtimes. ZIP inspection does not extract archive contents. Runtime constraints are reported as declarations, not verified installed versions.
 
 See [Architecture](docs/ARCHITECTURE.md), [Security](docs/SECURITY.md), and [Roadmap](docs/ROADMAP.md).
