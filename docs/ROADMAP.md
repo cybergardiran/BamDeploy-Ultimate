@@ -6,7 +6,7 @@
 - [x] ZIP metadata safety inspection and bounded extraction
 - [x] JSON reports, unit tests and GitHub Actions CI
 - [x] Ubuntu 22.04/24.04 × Python 3.11–3.13 CI matrix
-- [ ] Expand project fixtures and VPS integration tests
+- [x] Read-only Ubuntu host preflight for distro baseline, package-tool presence and basic resources\n- [ ] Expand project fixtures and VPS integration tests
 
 ## Phase 2 — analysis and TUI
 - [x] Textual terminal UI
