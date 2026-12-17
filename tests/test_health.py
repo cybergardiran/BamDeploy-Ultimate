@@ -20,7 +20,7 @@ def staged(root: Path, tmp_path: Path, release_id: str, content: str) -> None:
 
 
 def test_health_guarded_activation_keeps_new_release_when_healthy(tmp_path, monkeypatch):
-    import bamdeploy.releases as releases
+    from bamdeploy import releases
 
     root = tmp_path / "sites" / "example.test"
     initialize_release_layout(root)
