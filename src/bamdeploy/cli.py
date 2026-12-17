@@ -33,6 +33,7 @@ from bamdeploy.releases import (
 from bamdeploy.runtime import inspect_runtime
 from bamdeploy.scanner import scan_project
 from bamdeploy.shared import link_shared_paths
+from bamdeploy.systemd_apply import SystemdApplyError, apply_systemd_unit
 from bamdeploy.signing import (
     SignatureError,
     generate_ed25519_keypair,
@@ -167,6 +168,20 @@ def main() -> int:
     systemd_unit.add_argument("--arg", action="append", default=[])
     systemd_unit.add_argument("--read-write-path", action="append", default=[])
     systemd_unit.add_argument("--environment-file")
+    systemd_apply = sub.add_parser("systemd-apply", help="Dry-run or install/start a hardened non-root systemd service")
+    systemd_apply.add_argument("unit_name")
+    systemd_apply.add_argument("--user", required=True)
+    systemd_apply.add_argument("--group", required=True)
+    systemd_apply.add_argument("--working-directory", required=True)
+    systemd_apply.add_argument("--executable", required=True)
+    systemd_apply.add_argument("--arg", action="append", default=[])
+    systemd_apply.add_argument("--read-write-path", action="append", default=[])
+    systemd_apply.add_argument("--environment-file")
+    systemd_apply.add_argument("--apply", action="store_true")
+    systemd_apply.add_argument("--approve-mutations", action="store_true")
+    systemd_apply.add_argument("--replace-existing", action="store_true")
+    systemd_apply.add_argument("--enable", action="store_true", help="Enable service at boot; requires --apply and approval")
+    systemd_apply.add_argument("--actor", default="local-operator")
     nginx = sub.add_parser("nginx-config", help="Render a review-only Nginx site config; does not write or reload")
     nginx.add_argument("domain")
     nginx.add_argument("document_root")
@@ -266,6 +281,23 @@ def main() -> int:
                 environment_file=args.environment_file,
             ), None)
         except (SystemdUnitError, OSError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
+        return 0
+
+    if args.command == "systemd-apply":
+        try:
+            result = apply_systemd_unit(
+                args.unit_name, user=args.user, group=args.group,
+                working_directory=args.working_directory, executable=args.executable,
+                arguments=args.arg, read_write_paths=args.read_write_path,
+                environment_file=args.environment_file, apply=args.apply,
+                approve_mutations=args.approve_mutations,
+                replace_existing=args.replace_existing, enable=args.enable,
+                actor=args.actor,
+            )
+            write_report(result, None)
+        except (SystemdApplyError, SystemdUnitError, OSError) as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
             return 2
         return 0
