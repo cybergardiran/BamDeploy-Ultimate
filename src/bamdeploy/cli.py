@@ -72,6 +72,9 @@ def main() -> int:
     sandbox_exec.add_argument("--sandbox-root", required=True, help="Existing isolated directory; archive must be inside it")
     sandbox_exec.add_argument("--apply", action="store_true", help="Actually create layout, stage and verify inside the sandbox")
     sandbox_exec.add_argument("--actor", default="local-operator")
+    sandbox_exec.add_argument("--public-key", help="Out-of-band trusted Ed25519 public key")
+    sandbox_exec.add_argument("--signature", help="Detached signature for the staged ZIP")
+    sandbox_exec.add_argument("--require-signature", action="store_true", help="Require a valid detached signature before staging")
     init_release = sub.add_parser("release-init", help="Create releases/shared directories without deleting data")
     init_release.add_argument("site_root")
     stage = sub.add_parser("release-stage", help="Safely extract a ZIP into a new inactive release")
@@ -196,7 +199,11 @@ def main() -> int:
             if manifest_path.is_symlink() or not manifest_path.is_file():
                 raise SandboxExecutionError("Manifest must be an existing regular, non-symlink file.")
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-            write_report(execute_sandbox_manifest(manifest, args.sandbox_root, apply=args.apply, actor=args.actor), None)
+            write_report(execute_sandbox_manifest(
+                manifest, args.sandbox_root, apply=args.apply, actor=args.actor,
+                public_key=args.public_key, signature=args.signature,
+                require_signature=args.require_signature,
+            ), None)
         elif args.command == "execution-plan":
             write_report(create_execution_manifest(args.source, args.target, args.release_id, args.archive), args.output)
         elif args.command == "release-stage":
