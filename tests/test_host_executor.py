@@ -6,7 +6,7 @@ import zipfile
 
 import pytest
 
-import bamdeploy.host_executor as host_executor
+from bamdeploy import host_executor
 from bamdeploy.host_executor import HostExecutionError, execute_host_staging
 from bamdeploy.operations import create_execution_manifest
 from bamdeploy.signing import generate_ed25519_keypair, sign_archive
@@ -93,7 +93,7 @@ def test_host_executor_refuses_root(tmp_path, monkeypatch):
 def test_host_executor_refuses_target_outside_allowlist(tmp_path):
     if os.geteuid() == 0:
         pytest.skip("CI host executor test requires non-root account")
-    allowed, _target, _archive, manifest, public_key, signature = _fixture(tmp_path)
+    _allowed, _target, _archive, manifest, public_key, signature = _fixture(tmp_path)
     outside = tmp_path / "outside"
     outside.mkdir()
     with pytest.raises(Exception, match="outside"):
@@ -130,7 +130,7 @@ def test_host_executor_refuses_unowned_target(tmp_path, monkeypatch):
 def test_host_executor_requires_allowlist(tmp_path):
     if os.geteuid() == 0:
         pytest.skip("CI host executor test requires non-root account")
-    allowed, _target, _archive, manifest, public_key, signature = _fixture(tmp_path)
+    _allowed, _target, _archive, manifest, public_key, signature = _fixture(tmp_path)
     with pytest.raises(HostExecutionError, match="allowed site root"):
         execute_host_staging(
             manifest, allowed_site_roots=(), public_key=public_key, signature=signature,
