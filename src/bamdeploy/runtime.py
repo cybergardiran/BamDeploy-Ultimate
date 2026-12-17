@@ -20,6 +20,19 @@ def inspect_runtime(path: str | Path) -> dict:
 
     requirements: list[dict[str, str]] = []
     warnings: list[str] = []
+    lockfiles = [
+        name for name in (
+            "package-lock.json", "pnpm-lock.yaml", "yarn.lock", "bun.lock", "bun.lockb",
+            "poetry.lock", "uv.lock", "Pipfile.lock", "requirements.txt", "composer.lock",
+            "Gemfile.lock", "Cargo.lock", "go.sum",
+        ) if (root / name).is_file()
+    ]
+    manager_files = [
+        name for name in (
+            ".nvmrc", ".node-version", ".python-version", ".ruby-version",
+            ".java-version", ".go-version", ".tool-versions", ".mise.toml",
+        ) if (root / name).is_file()
+    ]
 
     for filename, runtime in [
         (".nvmrc", "Node.js"),
@@ -81,6 +94,8 @@ def inspect_runtime(path: str | Path) -> dict:
         "path": str(root),
         "mode": "read-only",
         "requirements": requirements,
+        "lockfiles": lockfiles,
+        "runtime_manager_files": manager_files,
         "warnings": warnings + [
             "Constraints are read from project metadata only.",
             "No runtime versions were installed, invoked or validated."
