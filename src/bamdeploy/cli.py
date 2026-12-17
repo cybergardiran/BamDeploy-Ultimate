@@ -14,6 +14,7 @@ from bamdeploy.releases import (
     initialize_release_layout,
     rollback_release,
     stage_release_from_zip,
+    verify_release,
 )
 from bamdeploy.runtime import inspect_runtime
 from bamdeploy.scanner import scan_project
@@ -50,6 +51,9 @@ def main() -> int:
     stage.add_argument("site_root")
     stage.add_argument("archive")
     stage.add_argument("--release-id", required=True)
+    verify = sub.add_parser("release-verify", help="Verify staged release files against SHA-256 manifest")
+    verify.add_argument("site_root")
+    verify.add_argument("release_id")
     shared = sub.add_parser("release-link-shared", help="Link explicit existing shared paths into a staged release")
     shared.add_argument("site_root")
     shared.add_argument("release_id")
@@ -79,6 +83,11 @@ def main() -> int:
             write_report(initialize_release_layout(args.site_root), None)
         elif args.command == "release-link-shared":
             write_report(link_shared_paths(args.site_root, args.release_id, args.path), None)
+        elif args.command == "release-verify":
+            report = verify_release(args.site_root, args.release_id)
+            write_report(report, None)
+            if not report["valid"]:
+                return 1
         elif args.command == "release-activate":
             write_report(activate_release(args.site_root, args.release_id), None)
         elif args.command == "release-rollback":
