@@ -153,17 +153,36 @@ def apply_nginx_site(
         if reload_result.returncode != 0:
             raise NginxApplyError("systemctl reload nginx failed.")
     except Exception as exc:
-        _restore_file(config_path, backup)
+        # Keep rollback best-effort but report each recovery stage independently.
+        # A failed restore must never be described as a successful restoration.
+        restore_status = "passed"
+        link_status = "not-needed"
+        validation_status = "not-run"
+        reload_status = "not-run"
+        try:
+            _restore_file(config_path, backup)
+        except OSError:
+            restore_status = "failed"
         if link_created:
-            link_path.unlink(missing_ok=True)
-        rollback_validation = _run([nginx, "-t"], timeout=30)
-        rollback_reload = None
-        if rollback_validation.returncode == 0:
-            rollback_reload = _run([systemctl, "reload", "nginx"], timeout=30)
+            try:
+                link_path.unlink(missing_ok=True)
+                link_status = "passed"
+            except OSError:
+                link_status = "failed"
+        if restore_status == "passed" and link_status != "failed":
+            try:
+                rollback_validation = _run([nginx, "-t"], timeout=30)
+                validation_status = "passed" if rollback_validation.returncode == 0 else "failed"
+                if rollback_validation.returncode == 0:
+                    rollback_reload = _run([systemctl, "reload", "nginx"], timeout=30)
+                    reload_status = "passed" if rollback_reload.returncode == 0 else "failed"
+            except NginxApplyError:
+                validation_status = "failed"
         raise NginxApplyError(
-            f"Nginx change failed ({type(exc).__name__}); prior config restored. "
-            f"rollback_validation={'passed' if rollback_validation.returncode == 0 else 'failed'}, "
-            f"rollback_reload={'passed' if rollback_reload and rollback_reload.returncode == 0 else 'not-run-or-failed'}."
+            f"Nginx change failed ({type(exc).__name__}); "
+            f"restore={restore_status}, link_cleanup={link_status}, "
+            f"rollback_validation={validation_status}, rollback_reload={reload_status}. "
+            "Inspect the Nginx config and service state before retrying."
         ) from exc
     return {
         "mode": "nginx-applied", "applied": True, "domain": hostname,
