@@ -65,7 +65,7 @@ bamdeploy doctor
 
 This reports host OS/Python metadata and presence/version of selected service-manager and web-server binaries. It does not verify configuration syntax, virtual-host routing, PHP-FPM pool health, service status or TLS.
 
-## Constrained host staging (experimental)
+## Ubuntu host preflight\n\nRun `bamdeploy host-preflight` to report the local distribution/version, whether it matches the Ubuntu 22.04/24.04 CI baseline, apt/dpkg availability, root-filesystem capacity and detected memory. It is read-only: it does not refresh apt metadata, install packages, contact the network, or change services. A supported-baseline result is not a production-readiness guarantee.\n\n## Constrained host staging (experimental)
 
 The host-stage command is a limited staging milestone, not a turnkey deployer. Run it only as a dedicated unprivileged deployment account. It refuses root, requires an existing target directory owned by that account, checks the target against an explicit site-root allowlist and requires an Ed25519 signature whose public key was trusted out-of-band.
 
