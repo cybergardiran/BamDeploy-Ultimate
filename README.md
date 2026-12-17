@@ -16,7 +16,7 @@ Safety-first Linux project inspection and controlled release-staging primitives.
 - SHA-256 source-archive and per-file manifests, with a verifier that detects missing, extra, modified files and unsafe symlinks.
 - HTTP health-guarded activation: verifies the staged release, requires a prior active release, checks an explicit endpoint, and automatically rolls back on unhealthy responses.
 
-**Not implemented:** production execution of the generated operation manifest, privileged server changes, database migration workflow, DNS/TLS automation, service-aware production health orchestration, live Nginx installation/reload, and DirectAdmin integration. `nginx-config` only renders reviewable static, loopback-proxy or PHP-FPM server blocks; it never writes files or reloads Nginx. `execution-plan` is review-only. `sandbox-execute` can apply only the first three operations (layout, inactive ZIP staging and integrity verification) inside an existing isolated sandbox; it never activates a release. It rejects archives outside the sandbox and does not provide production deployment. The host doctor only checks binary presence/version; it does not validate server configuration, service state or Ubuntu compatibility. Do not use this milestone to deploy production workloads.
+**Not implemented:** production execution of the generated operation manifest, privileged server changes, database migration workflow, DNS/TLS automation, service-aware production health orchestration, live Nginx installation/reload, and DirectAdmin integration. `nginx-config` only renders reviewable static, loopback-proxy or PHP-FPM server blocks; it never writes files or reloads Nginx. `execution-plan` is review-only. `validate-manifest` checks its digest, exact operation sequence, deterministic IDs, approval flags, archive/source paths and optional configured site-root allowlist; it never executes an operation. `sandbox-execute` can apply only the first three operations (layout, inactive ZIP staging and integrity verification) inside an existing isolated sandbox; it never activates a release. It rejects archives outside the sandbox and does not provide production deployment. The host doctor only checks binary presence/version; it does not validate server configuration, service state or Ubuntu compatibility. Do not use this milestone to deploy production workloads.
 
 ## Requirements
 
@@ -47,6 +47,7 @@ bamdeploy keygen --private-key ./signing/private.pem --public-key ./signing/publ
 bamdeploy sign-archive ./release.zip --private-key ./signing/private.pem --signature ./release.zip.sig
 bamdeploy verify-signature ./release.zip --public-key ./signing/public.pem --signature ./release.zip.sig
 bamdeploy execution-plan /path/to/project /var/www/example.com --release-id build-001 --archive /path/to/site.zip
+bamdeploy validate-manifest ./manifest.json --allowed-site-root /var/www
 bamdeploy scan /path/to/project
 bamdeploy runtime /path/to/project
 bamdeploy inspect-zip /path/to/archive.zip
