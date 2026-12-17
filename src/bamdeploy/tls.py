@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 import socket
 import ssl
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 _HOST_LABEL = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$")
@@ -73,11 +73,11 @@ def check_tls_certificate(
     if not not_after:
         raise TLSCheckError("Peer did not provide a readable certificate expiry.")
     try:
-        expiry = datetime.fromtimestamp(ssl.cert_time_to_seconds(not_after), tz=timezone.utc)
+        expiry = datetime.fromtimestamp(ssl.cert_time_to_seconds(not_after), tz=UTC)
     except (ValueError, OverflowError) as exc:
         raise TLSCheckError("Certificate expiry date could not be parsed.") from exc
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     days_remaining = (expiry - now).total_seconds() / 86400
     subject = {
         key: value
