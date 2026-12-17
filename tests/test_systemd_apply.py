@@ -4,6 +4,7 @@ import grp
 import os
 import pwd
 import subprocess
+from types import SimpleNamespace
 
 import pytest
 
@@ -28,7 +29,7 @@ def systemd_env(tmp_path, monkeypatch):
     monkeypatch.setattr(systemd_apply.os, "geteuid", lambda: 0)
     monkeypatch.setattr(systemd_apply.os, "access", lambda *args: True)
     monkeypatch.setattr(systemd_apply.shutil, "which", lambda name: f"/usr/bin/{name}")
-    monkeypatch.setattr(systemd_apply.pwd, "getpwnam", lambda name: object())
+    monkeypatch.setattr(systemd_apply.pwd, "getpwnam", lambda name: SimpleNamespace(pw_uid=os.stat(executable).st_uid))
     monkeypatch.setattr(systemd_apply.grp, "getgrnam", lambda name: object())
     calls = []
 
