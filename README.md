@@ -5,7 +5,7 @@ Safety-first Linux project inspection and controlled release-staging primitives.
 ## Current milestone: 0.2.0 — analysis, safe staging and release primitives
 
 - Read-only stack detection for common project manifests and framework dependencies.
-- Declared runtime constraints from Node, Python, PHP and Ruby metadata.
+- Declared runtime constraints from Node, Python, PHP and Ruby metadata, plus lockfile and runtime-manager file discovery.
 - Interactive Textual terminal inspector.
 - ZIP safety inspection and bounded extraction into a new inactive release.
 - JSON reports, unit tests and GitHub Actions CI.
