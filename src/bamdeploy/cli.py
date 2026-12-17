@@ -18,6 +18,7 @@ from bamdeploy.database import (
 from bamdeploy.deployment import DeploymentPlanError, create_deployment_plan
 from bamdeploy.execution_policy import ExecutionPolicyError, validate_review_manifest
 from bamdeploy.executor import SandboxExecutionError, execute_sandbox_manifest
+from bamdeploy.host_executor import HostExecutionError, execute_host_staging
 from bamdeploy.operations import create_execution_manifest
 from bamdeploy.releases import (
     ReleaseError,
@@ -82,6 +83,14 @@ def main() -> int:
     sandbox_exec.add_argument("--public-key", help="Out-of-band trusted Ed25519 public key")
     sandbox_exec.add_argument("--signature", help="Detached signature for the staged ZIP")
     sandbox_exec.add_argument("--require-signature", action="store_true", help="Require a valid detached signature before staging")
+    host_exec = sub.add_parser("host-stage", help="Dry-run or stage a signed inactive release as an unprivileged site owner; never activates")
+    host_exec.add_argument("manifest", help="JSON file produced by execution-plan")
+    host_exec.add_argument("--allowed-site-root", action="append", required=True, help="Pre-approved existing site root; repeat as needed")
+    host_exec.add_argument("--public-key", required=True, help="Out-of-band trusted Ed25519 public key")
+    host_exec.add_argument("--signature", required=True, help="Detached signature for the ZIP artifact")
+    host_exec.add_argument("--apply", action="store_true", help="Actually initialize, stage and verify")
+    host_exec.add_argument("--approve-mutations", action="store_true", help="Explicitly approve filesystem mutations when using --apply")
+    host_exec.add_argument("--actor", default="local-operator")
     init_release = sub.add_parser("release-init", help="Create releases/shared directories without deleting data")
     init_release.add_argument("site_root")
     stage = sub.add_parser("release-stage", help="Safely extract a ZIP into a new inactive release")
@@ -268,7 +277,17 @@ def main() -> int:
         return 0
 
     try:
-        if args.command == "validate-manifest":
+        if args.command == "host-stage":
+            manifest_path = Path(args.manifest)
+            if manifest_path.is_symlink() or not manifest_path.is_file():
+                raise HostExecutionError("Manifest must be an existing regular, non-symlink file.")
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            write_report(execute_host_staging(
+                manifest, allowed_site_roots=tuple(args.allowed_site_root),
+                public_key=args.public_key, signature=args.signature,
+                apply=args.apply, approve_mutations=args.approve_mutations, actor=args.actor,
+            ), None)
+        elif args.command == "validate-manifest":
             manifest_path = Path(args.manifest)
             if manifest_path.is_symlink() or not manifest_path.is_file():
                 raise ExecutionPolicyError("Manifest must be an existing regular, non-symlink file.")
@@ -322,7 +341,7 @@ def main() -> int:
             write_report(create_deployment_plan(args.source, args.target, args.release_id), args.output)
         else:
             write_report(inspect_zip(args.path), args.output)
-    except (OSError, ValueError, UnsafeArchiveError, DeploymentPlanError, ReleaseError, SandboxExecutionError, ExecutionPolicyError, SignatureError, json.JSONDecodeError) as exc:
+    except (OSError, ValueError, UnsafeArchiveError, DeploymentPlanError, ReleaseError, SandboxExecutionError, HostExecutionError, ExecutionPolicyError, SignatureError, json.JSONDecodeError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
     return 0
