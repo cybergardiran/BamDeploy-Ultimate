@@ -11,6 +11,7 @@ from bamdeploy.deployment import DeploymentPlanError, create_deployment_plan
 from bamdeploy.releases import (
     ReleaseError,
     activate_release,
+    activate_with_healthcheck,
     initialize_release_layout,
     rollback_release,
     stage_release_from_zip,
@@ -61,6 +62,11 @@ def main() -> int:
     activate = sub.add_parser("release-activate", help="Atomically activate an already-staged release")
     activate.add_argument("site_root")
     activate.add_argument("release_id")
+    health_activate = sub.add_parser("release-health-activate", help="Activate, check HTTP health, and roll back on failure")
+    health_activate.add_argument("site_root")
+    health_activate.add_argument("release_id")
+    health_activate.add_argument("--url", required=True, help="Explicit HTTP(S) health endpoint")
+    health_activate.add_argument("--timeout", type=float, default=5.0)
     rollback = sub.add_parser("release-rollback", help="Restore a prior release with concurrency guard")
     rollback.add_argument("site_root")
     rollback.add_argument("--expected-current", required=True)
@@ -90,6 +96,11 @@ def main() -> int:
                 return 1
         elif args.command == "release-activate":
             write_report(activate_release(args.site_root, args.release_id), None)
+        elif args.command == "release-health-activate":
+            report = activate_with_healthcheck(args.site_root, args.release_id, args.url, timeout=args.timeout)
+            write_report(report, None)
+            if report["rolled_back"]:
+                return 1
         elif args.command == "release-rollback":
             write_report(rollback_release(args.site_root, expected_current_release=args.expected_current, previous_release=args.previous), None)
         elif args.command == "scan":
