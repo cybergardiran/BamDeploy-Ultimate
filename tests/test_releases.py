@@ -6,7 +6,7 @@ from bamdeploy.releases import (
     ReleaseError,
     activate_release,
     initialize_release_layout,
-    rollback_release,
+    rollback_release,\n    stage_release_from_zip,
 )
 
 
@@ -91,3 +91,48 @@ def test_refuses_release_symlink_and_missing_release(tmp_path):
 def test_refuses_unsafe_site_root(tmp_path):
     with pytest.raises(ReleaseError):
         initialize_release_layout(Path("/var/www"))
+
+
+def test_stage_zip_creates_inactive_release_and_preserves_shared_data(tmp_path):
+    import zipfile
+
+    root = site(tmp_path)
+    shared = root / "shared" / "uploads"
+    shared.mkdir()
+    (shared / "keep.txt").write_text("persistent")
+    archive = tmp_path / "site.zip"
+    with zipfile.ZipFile(archive, "w") as bundle:
+        bundle.writestr("index.html", "new site")
+        bundle.writestr("assets/app.css", "body{}")
+
+    result = stage_release_from_zip(root, archive, "build-001")
+    assert result["active"] is False
+    assert result["executed"] is False
+    assert result["files"] == 2
+    assert (root / "releases/build-001/index.html").read_text() == "new site"
+    assert not (root / "current").exists()
+    assert (shared / "keep.txt").read_text() == "persistent"
+
+
+def test_stage_rejects_existing_release_without_modifying_it(tmp_path):
+    import zipfile
+
+    root = site(tmp_path)
+    existing = add_release(root, "build-001")
+    archive = tmp_path / "site.zip"
+    with zipfile.ZipFile(archive, "w") as bundle:
+        bundle.writestr("index.html", "replacement")
+    with pytest.raises(ReleaseError, match="already exists"):
+        stage_release_from_zip(root, archive, "build-001")
+    assert (existing / "marker.txt").read_text() == "build-001"
+
+
+def test_stage_invalid_archive_cleans_only_new_incomplete_release(tmp_path):
+    root = site(tmp_path)
+    archive = tmp_path / "unsafe.zip"
+    with zipfile.ZipFile(archive, "w") as bundle:
+        bundle.writestr("../outside.txt", "bad")
+    with pytest.raises(ReleaseError, match="staging failed"):
+        stage_release_from_zip(root, archive, "bad-build")
+    assert not (root / "releases/bad-build").exists()
+    assert not (tmp_path / "outside.txt").exists()
