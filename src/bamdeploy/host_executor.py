@@ -135,6 +135,7 @@ def execute_host_staging(
             "mode": "host-dry-run", "applied": False, "effective_uid": os.geteuid(),
             "target": str(target), "signature": signature_result,
             "planned_operations": plan,
+            "not_executed": [] if activate else ["activate_release", "http_health_check"],
             "note": "No files changed. Activation is planned only when --activate and --health-url are supplied.",
         }
 
