@@ -1,0 +1,45 @@
+"""Command-line interface."""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from bamdeploy.archive import UnsafeArchiveError, inspect_zip
+from bamdeploy.scanner import scan_project
+
+
+def write_report(data: dict, output: str | None) -> None:
+    rendered = json.dumps(data, indent=2, ensure_ascii=False)
+    if output:
+        Path(output).write_text(rendered + "\n", encoding="utf-8")
+        print(f"Report written: {output}")
+    else:
+        print(rendered)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(prog="bamdeploy", description="Safety-first project inspection")
+    sub = parser.add_subparsers(dest="command", required=True)
+    scan = sub.add_parser("scan", help="Read-only project stack scan")
+    scan.add_argument("path")
+    scan.add_argument("--json", dest="output")
+    archive = sub.add_parser("inspect-zip", help="Inspect ZIP without extracting")
+    archive.add_argument("path")
+    archive.add_argument("--json", dest="output")
+    args = parser.parse_args()
+
+    try:
+        if args.command == "scan":
+            write_report(scan_project(args.path), args.output)
+        else:
+            write_report(inspect_zip(args.path), args.output)
+    except (OSError, ValueError, UnsafeArchiveError) as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
