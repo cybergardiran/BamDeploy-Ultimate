@@ -73,6 +73,9 @@ def main() -> int:
     stage.add_argument("site_root")
     stage.add_argument("archive")
     stage.add_argument("--release-id", required=True)
+    stage.add_argument("--public-key", help="Trusted Ed25519 public key for archive verification")
+    stage.add_argument("--signature", help="Detached signature envelope for the archive")
+    stage.add_argument("--require-signature", action="store_true", help="Refuse staging unless a valid detached signature is supplied")
     verify = sub.add_parser("release-verify", help="Verify staged release files against SHA-256 manifest")
     verify.add_argument("site_root")
     verify.add_argument("release_id")
@@ -165,7 +168,15 @@ def main() -> int:
         elif args.command == "execution-plan":
             write_report(create_execution_manifest(args.source, args.target, args.release_id, args.archive), args.output)
         elif args.command == "release-stage":
-            write_report(stage_release_from_zip(args.site_root, args.archive, args.release_id), None)
+            signature_result = None
+            if args.require_signature or args.public_key or args.signature:
+                if not args.public_key or not args.signature:
+                    raise SignatureError("Both --public-key and --signature are required.")
+                signature_result = verify_archive_signature(args.archive, args.public_key, args.signature)
+            staged = stage_release_from_zip(args.site_root, args.archive, args.release_id)
+            if signature_result:
+                staged["signature"] = signature_result
+            write_report(staged, None)
         elif args.command == "release-init":
             write_report(initialize_release_layout(args.site_root), None)
         elif args.command == "release-link-shared":
@@ -192,7 +203,7 @@ def main() -> int:
             write_report(create_deployment_plan(args.source, args.target, args.release_id), args.output)
         else:
             write_report(inspect_zip(args.path), args.output)
-    except (OSError, ValueError, UnsafeArchiveError, DeploymentPlanError, ReleaseError, SandboxExecutionError, json.JSONDecodeError) as exc:
+    except (OSError, ValueError, UnsafeArchiveError, DeploymentPlanError, ReleaseError, SandboxExecutionError, SignatureError, json.JSONDecodeError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
     return 0
