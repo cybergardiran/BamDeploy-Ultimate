@@ -154,12 +154,12 @@ def verify_release(site_root: str | Path, release_id: str) -> dict:
     """Verify staged release files against its SHA-256 manifest."""
     release_id = _release_id(release_id)
     root = _site_root(site_root)
-    releases, _shared, _current = _validate_layout(root)
+    releases, shared, _current = _validate_layout(root)
     candidate = releases / release_id
     if candidate.is_symlink() or not candidate.is_dir():
         raise ReleaseError("Release must exist as a real directory under releases/.")
     try:
-        return {"release_id": release_id, **verify_manifest(candidate)}
+        return {"release_id": release_id, **verify_manifest(candidate, shared)}
     except (OSError, ValueError, IntegrityError) as exc:
         raise ReleaseError(f"Release verification failed: {exc}") from exc
 
