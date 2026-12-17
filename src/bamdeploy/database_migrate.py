@@ -8,7 +8,6 @@ from pathlib import Path
 from typing import Any
 
 from bamdeploy.database import (
-    DatabaseBackupError,
     backup_postgresql,
     verify_postgresql_backup,
 )
