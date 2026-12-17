@@ -13,7 +13,7 @@ def test_renders_hardened_non_root_service_unit():
         working_directory="/var/www/catalog/current",
         executable="/usr/bin/node",
         arguments=["server.js", "--port=3100"],
-        read_write_paths=["/var/www/catalog/current/storage"],
+        read_write_paths=["/var/www/catalog/shared/storage"],
         environment_file="/etc/bamdeploy/env/catalog/app.env",
     )
     config = result["config"]
@@ -21,7 +21,7 @@ def test_renders_hardened_non_root_service_unit():
     assert "User=catalog" in config
     assert "NoNewPrivileges=true" in config
     assert "ProtectSystem=strict" in config
-    assert "ReadWritePaths=/var/www/catalog/current/storage" in config
+    assert "ReadWritePaths=/var/www/catalog/shared/storage" in config
     assert "EnvironmentFile=/etc/bamdeploy/env/catalog/app.env" in config
 
 
