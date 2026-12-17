@@ -11,7 +11,7 @@ def test_monitor_reports_active_service_and_http_health(monkeypatch):
     monkeypatch.setattr("bamdeploy.monitor.subprocess.run", lambda *a, **k: Mock(
         returncode=0, stdout="active\n", stderr=""
     ))
-    monkeypatch.setattr("bamdeploy.monitor.check_http_health", lambda *a, **k: {
+    monkeypatch.setattr("bamdeploy.monitor.health.check_http_health", lambda *a, **k: {
         "healthy": True, "status": 200, "url": "https://example.test/health"
     })
     report = monitor_service("catalog.service", health_url="https://example.test/health")
