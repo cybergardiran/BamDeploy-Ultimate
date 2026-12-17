@@ -9,8 +9,8 @@ import os
 import re
 import shutil
 import uuid
-from zipfile import BadZipFile
 from pathlib import Path
+from zipfile import BadZipFile
 
 from bamdeploy.archive import UnsafeArchiveError, extract_zip_bounded
 
