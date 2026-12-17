@@ -15,6 +15,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from bamdeploy.operations import OperationKind
+from bamdeploy.signing import SignatureError, verify_archive_signature
 from bamdeploy.releases import (
     initialize_release_layout,
     stage_release_from_zip,
@@ -92,6 +93,9 @@ def execute_sandbox_manifest(
     *,
     apply: bool = False,
     actor: str = "local-operator",
+    public_key: str | Path | None = None,
+    signature: str | Path | None = None,
+    require_signature: bool = False,
 ) -> dict:
     """Dry-run by default; apply only layout, archive staging and verification."""
     if not isinstance(manifest, dict) or manifest.get("schema_version") != 1:
@@ -122,6 +126,16 @@ def execute_sandbox_manifest(
         raise SandboxExecutionError("Manifest does not specify an archive.")
     archive_path = Path(archive_value).expanduser()
     archive_relative = _inside(archive_path, root)
+    if require_signature and (public_key is None or signature is None):
+        raise SandboxExecutionError("A trusted public key and detached signature are required.")
+    if (public_key is None) != (signature is None):
+        raise SandboxExecutionError("Public key and detached signature must be supplied together.")
+    signature_result = None
+    if public_key is not None and signature is not None:
+        try:
+            signature_result = verify_archive_signature(archive_path, public_key, signature)
+        except (SignatureError, OSError) as exc:
+            raise SandboxExecutionError("Archive signature verification failed.") from exc
     if archive_relative.parts[0] in {"site", ".bamdeploy"}:
         raise SandboxExecutionError("Archive must be outside the managed site and audit directories.")
     site_root = root / "site"
@@ -145,6 +159,7 @@ def execute_sandbox_manifest(
             "applied": False,
             "sandbox_root": str(root),
             "planned_operations": plan,
+            "signature": signature_result,
             "not_executed": kinds[3:],
             "note": "Dry run only. Pass --apply to stage inside this sandbox; activation is never supported here.",
         }
@@ -196,5 +211,6 @@ def execute_sandbox_manifest(
         "results": results,
         "not_executed": kinds[3:],
         "audit_log": str(audit_path),
+        "signature": signature_result,
         "note": "Only layout, inactive staging and integrity verification ran. No activation, shell, service or database operation ran.",
     }
