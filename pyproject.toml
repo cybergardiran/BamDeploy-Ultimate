@@ -9,7 +9,7 @@ description = "Safety-first Linux project inspection and deployment planning too
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
-dependencies = ["textual>=0.80"]
+dependencies = ["textual>=0.80", "cryptography>=42.0"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "ruff>=0.6"]
