@@ -105,10 +105,71 @@ def test_systemd_apply_rolls_back_if_verify_fails(systemd_env, monkeypatch):
         return subprocess.CompletedProcess(command, 0, "", "")
 
     monkeypatch.setattr(systemd_apply, "_run", run)
-    with pytest.raises(SystemdApplyError, match="previous unit restored"):
+    with pytest.raises(SystemdApplyError, match="restore=passed.*manager_rollback=passed"):
         apply_systemd_unit(
             "catalog.service", user="catalog", group="catalog",
             working_directory=str(workdir), executable=str(executable),
             apply=True, approve_mutations=True, replace_existing=True,
         )
     assert unit.read_text() == "old unit"
+
+
+
+def test_systemd_apply_rolls_back_after_service_start_failure(systemd_env, monkeypatch):
+    unit_dir, workdir, executable, calls = systemd_env
+    unit = unit_dir / "catalog.service"
+    unit.write_text("known-good unit")
+    start_attempts = {"count": 0}
+
+    def run(command, **kwargs):
+        calls.append(command)
+        if command[1:3] == ["is-active", "--quiet"]:
+            return subprocess.CompletedProcess(command, 3, "", "")
+        if command[1:3] == ["start", "catalog.service"]:
+            start_attempts["count"] += 1
+            return subprocess.CompletedProcess(command, 1, "", "start failed")
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    monkeypatch.setattr(systemd_apply, "_run", run)
+    with pytest.raises(
+        SystemdApplyError,
+        match="restore=passed.*manager_rollback=passed.*service_rollback=passed",
+    ):
+        apply_systemd_unit(
+            "catalog.service", user="catalog", group="catalog",
+            working_directory=str(workdir), executable=str(executable),
+            apply=True, approve_mutations=True, replace_existing=True,
+        )
+    assert unit.read_text() == "known-good unit"
+    assert start_attempts["count"] == 1
+    assert any(call[1:3] == ["stop", "catalog.service"] for call in calls)
+
+
+def test_systemd_apply_reports_restore_failure(systemd_env, monkeypatch):
+    unit_dir, workdir, executable, calls = systemd_env
+    unit = unit_dir / "catalog.service"
+    unit.write_text("known-good unit")
+
+    def run(command, **kwargs):
+        calls.append(command)
+        if command[1:3] == ["is-active", "--quiet"]:
+            return subprocess.CompletedProcess(command, 3, "", "")
+        if command[1:2] == ["verify"]:
+            return subprocess.CompletedProcess(command, 1, "", "invalid")
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    monkeypatch.setattr(systemd_apply, "_run", run)
+    monkeypatch.setattr(
+        systemd_apply,
+        "_restore",
+        lambda *_args: (_ for _ in ()).throw(OSError("restore failed")),
+    )
+    with pytest.raises(
+        SystemdApplyError,
+        match="restore=failed.*manager_rollback=not-run.*service_rollback=not-run",
+    ):
+        apply_systemd_unit(
+            "catalog.service", user="catalog", group="catalog",
+            working_directory=str(workdir), executable=str(executable),
+            apply=True, approve_mutations=True, replace_existing=True,
+        )
