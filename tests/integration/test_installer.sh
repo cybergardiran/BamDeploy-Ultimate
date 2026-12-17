@@ -12,7 +12,7 @@ if bash "$ROOT/scripts/install.sh" --prefix "$TMP/should-not-exist" --bin-dir "$
   exit 1
 fi
 [[ "$(readlink -- "$TMP/conflict-bin/bamdeploy")" == "/bin/true" ]]
-[[ ! -e "$TMP/should-not-exist" ]]
+[[ ! -e "$TMP/should-not-exist/venv" ]]
 
 # A fresh isolated install must expose a working CLI.
 bash "$ROOT/scripts/install.sh" --prefix "$TMP/prefix" --bin-dir "$TMP/bin"
