@@ -2,6 +2,7 @@ from unittest.mock import Mock
 
 import pytest
 
+from bamdeploy.health import HealthCheckError
 from bamdeploy.monitor import monitor_service
 
 
