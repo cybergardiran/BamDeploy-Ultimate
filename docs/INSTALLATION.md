@@ -53,8 +53,9 @@ bash scripts/install.sh --prefix "$HOME/.local/share/bamdeploy-ultimate" --bin-d
 ```
 
 If `~/.local/bin` is not in PATH, add it to your shell configuration or invoke
-the command by its full path. The installer refuses to replace an existing
-regular file at the CLI link unless `--force-link` is explicitly supplied.
+the command by its full path. The installer refuses to replace an existing regular file or unrelated symlink
+at the CLI link unless `--force-link` is explicitly supplied. This conflict check
+runs before it creates or upgrades the virtual environment.
 
 ## Read-only host report
 
@@ -91,7 +92,7 @@ This command initializes the release layout, stages an inactive release and veri
 
 ## Important deployment warning
 
-Do not run release commands against a live site until the target layout, ownership, permissions, shared paths, backup/restore process and health endpoint have been reviewed. The `nginx-config` command can render a review-only static, reverse-proxy or PHP-FPM server block; it does not install or validate the config, write to `/etc/nginx`, or reload Nginx. The current tool does not configure Apache, restart systemd services, migrate databases, provision DNS/TLS or integrate DirectAdmin. Preserve databases and uploads; never treat an application update as permission to recreate a database.
+Do not run release commands against a live site until the target layout, ownership, permissions, shared paths, backup/restore process and health endpoint have been reviewed. The `nginx-config` command can render a review-only static, reverse-proxy or PHP-FPM server block; it does not install or validate the config, write to `/etc/nginx`, or reload Nginx. The tool has guarded Nginx and systemd adapters, including `release-systemd-activate` for a verified release switch with HTTP readiness and rollback. These commands are dry-run by default and require explicit root approval to apply. They have CI/mock coverage but are not yet validated on a real disposable VPS. Apache management, DNS/TLS provisioning and renewal, DirectAdmin integration, full multi-site orchestration and framework-specific build automation remain unavailable. Preserve databases and uploads; never treat an application update as permission to recreate a database.
 
 ## Uninstall
 
