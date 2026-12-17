@@ -19,7 +19,8 @@
 - [x] Release/shared directory layout and atomic current symlink activation (unit tests pass on Python 3.11–3.13)
 - [x] Bounded ZIP extraction into new inactive release directories (validated paths, file types, size limits; CI passed on Python 3.11–3.13)\n- [ ] Immutable release content and source integrity verification
 - [x] Explicit shared file/directory linking into staged releases (existing shared data only; no copy or delete)
-- [ ] Health checks and rollback
+- [x] HTTP health check and guarded automatic rollback primitive (CI pending; no service restart)
+- [ ] Service-aware health checks, readiness windows and failure-injection tests
 - [ ] systemd and web-server adapters behind capability checks
 
 ## Phase 4 — data, domains and operations
