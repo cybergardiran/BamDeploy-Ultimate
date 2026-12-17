@@ -33,4 +33,7 @@ Report vulnerabilities privately through GitHub security reporting rather than p
 ## Artifact signing
 
 ZIP artifacts can be signed with Ed25519 detached signatures. Private keys are created with restrictive permissions and signing refuses private-key files accessible to group or other users. Public-key trust distribution remains an operator responsibility; never trust a public key supplied alongside an untrusted artifact. Signature verification is currently an explicit CLI operation and is not yet a mandatory gate in release staging or sandbox execution.
-\n## Filesystem backups\n\nFilesystem backup archives contain regular files only; symlinks and special files are rejected. Archive creation is size-bounded, validates the generated ZIP and sets mode 0600. Restore uses the ZIP safety validator and requires a new destination; it never merges into or overwrites an existing tree. These backups do not include database state and are not application-consistent snapshots. Protect backup storage because it may contain secrets.\n
+
+## Filesystem backups
+
+Filesystem backup archives contain regular files only; symlinks and special files are rejected. Archive creation is size-bounded, validates the generated ZIP and sets mode 0600. Restore uses the ZIP safety validator and requires a new destination; it never merges into or overwrites an existing tree. These backups do not include database state and are not application-consistent snapshots. Protect backup storage because it may contain secrets.
