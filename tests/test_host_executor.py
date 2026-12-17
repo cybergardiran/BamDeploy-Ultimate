@@ -64,8 +64,6 @@ def test_host_executor_apply_requires_explicit_approval(tmp_path):
 
 
 def test_host_executor_stages_and_verifies_signed_release(tmp_path):
-    if os.geteuid() == 0:
-        pytest.skip("CI host executor test requires non-root account")
     allowed, target, _archive, manifest, public_key, signature = _fixture(tmp_path)
     result = execute_host_staging(
         manifest, allowed_site_roots=(allowed,), public_key=public_key, signature=signature,
@@ -94,8 +92,6 @@ def test_host_executor_accepts_root_execution_mode(tmp_path, monkeypatch):
 
 
 def test_host_executor_refuses_target_outside_allowlist(tmp_path):
-    if os.geteuid() == 0:
-        pytest.skip("CI host executor test requires non-root account")
     _allowed, _target, _archive, manifest, public_key, signature = _fixture(tmp_path)
     outside = tmp_path / "outside"
     outside.mkdir()
@@ -106,8 +102,6 @@ def test_host_executor_refuses_target_outside_allowlist(tmp_path):
 
 
 def test_host_executor_refuses_invalid_signature_before_mutation(tmp_path):
-    if os.geteuid() == 0:
-        pytest.skip("CI host executor test requires non-root account")
     allowed, target, _archive, manifest, public_key, signature = _fixture(tmp_path)
     signature.write_text("invalid", encoding="utf-8")
     with pytest.raises(HostExecutionError, match="signature"):
@@ -120,8 +114,6 @@ def test_host_executor_refuses_invalid_signature_before_mutation(tmp_path):
 
 def test_host_executor_refuses_unowned_target(tmp_path, monkeypatch):
     allowed, _target, _archive, manifest, public_key, signature = _fixture(tmp_path)
-    if os.geteuid() == 0:
-        pytest.skip("CI host executor test requires non-root account")
     real_uid = os.geteuid()
     monkeypatch.setattr("bamdeploy.host_executor.os.geteuid", lambda: real_uid + 1)
     with pytest.raises(HostExecutionError, match="owned"):
@@ -131,8 +123,6 @@ def test_host_executor_refuses_unowned_target(tmp_path, monkeypatch):
 
 
 def test_host_executor_requires_allowlist(tmp_path):
-    if os.geteuid() == 0:
-        pytest.skip("CI host executor test requires non-root account")
     _allowed, _target, _archive, manifest, public_key, signature = _fixture(tmp_path)
     with pytest.raises(HostExecutionError, match="allowed site root"):
         execute_host_staging(
@@ -142,8 +132,6 @@ def test_host_executor_requires_allowlist(tmp_path):
 
 
 def test_host_executor_preflights_audit_directory_before_site_mutation(tmp_path):
-    if os.geteuid() == 0:
-        pytest.skip("CI host executor test requires non-root account")
     allowed, target, _archive, manifest, public_key, signature = _fixture(tmp_path)
     outside = tmp_path / "outside-audit"
     outside.mkdir()
