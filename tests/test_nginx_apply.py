@@ -89,7 +89,6 @@ def test_nginx_apply_rolls_back_when_nginx_test_fails(nginx_dirs, monkeypatch):
     available, enabled, calls = nginx_dirs
     config = available / "shop.example.com"
     config.write_text("known-good")
-    original_run = nginx_apply._run
     fail_once = {"nginx": True}
 
     def run(command, **kwargs):
