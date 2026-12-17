@@ -2,20 +2,10 @@ from __future__ import annotations
 
 import os
 import subprocess
+import unittest
 import uuid
 
-import pytest
-
-from bamdeploy.database import (
-    backup_postgresql,
-    restore_postgresql_to_new_database,
-)
-
-
-pytestmark = pytest.mark.skipif(
-    os.environ.get("BAMDEPLOY_PG_INTEGRATION") != "1",
-    reason="requires the disposable PostgreSQL CI service",
-)
+from bamdeploy.database import backup_postgresql, restore_postgresql_to_new_database
 
 
 def _psql(host: str, port: int, username: str, database: str, sql: str) -> str:
@@ -29,6 +19,8 @@ def _psql(host: str, port: int, username: str, database: str, sql: str) -> str:
 
 
 def test_real_postgresql_backup_and_restore_into_new_database(tmp_path):
+    if os.environ.get("BAMDEPLOY_PG_INTEGRATION") != "1":
+        raise unittest.SkipTest("requires the disposable PostgreSQL CI service")
     host = os.environ.get("PGHOST", "127.0.0.1")
     port = int(os.environ.get("PGPORT", "5432"))
     username = os.environ.get("PGUSER", "postgres")
