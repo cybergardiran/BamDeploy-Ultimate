@@ -1,0 +1,137 @@
+from __future__ import annotations
+
+import json
+import os
+import zipfile
+
+import pytest
+
+import bamdeploy.host_executor as host_executor
+from bamdeploy.host_executor import HostExecutionError, execute_host_staging
+from bamdeploy.operations import create_execution_manifest
+from bamdeploy.signing import generate_ed25519_keypair, sign_archive
+
+
+pytestmark = pytest.mark.skipif(os.name != "posix", reason="host executor requires POSIX filesystem semantics")
+
+
+def _fixture(tmp_path):
+    source = tmp_path / "source"
+    source.mkdir()
+    (source / "package.json").write_text('{"name":"host-stage-demo"}', encoding="utf-8")
+    archive = tmp_path / "artifact.zip"
+    with zipfile.ZipFile(archive, "w") as bundle:
+        bundle.writestr("package.json", '{"name":"host-stage-demo"}')
+        bundle.writestr("index.html", "safe staged content")
+    allowed = tmp_path / "allowed-sites"
+    allowed.mkdir()
+    target = allowed / "example.test"
+    target.mkdir()
+    manifest = create_execution_manifest(source, target, "host-r1", archive)
+    private_key = tmp_path / "signing-private.pem"
+    public_key = tmp_path / "trusted-public.pem"
+    signature = tmp_path / "artifact.zip.sig"
+    generate_ed25519_keypair(private_key, public_key)
+    sign_archive(archive, private_key, signature)
+    return allowed, target, archive, manifest, public_key, signature
+
+
+def test_host_executor_dry_run_changes_nothing(tmp_path):
+    if os.geteuid() == 0:
+        pytest.skip("CI host executor test requires non-root account")
+    allowed, target, _archive, manifest, public_key, signature = _fixture(tmp_path)
+    result = execute_host_staging(
+        manifest, allowed_site_roots=(allowed,), public_key=public_key, signature=signature,
+    )
+    assert result["mode"] == "host-dry-run"
+    assert result["applied"] is False
+    assert not (target / "releases").exists()
+    assert not (target / ".bamdeploy").exists()
+    assert result["not_executed"] == ["activate_release", "http_health_check"]
+
+
+def test_host_executor_apply_requires_explicit_approval(tmp_path):
+    if os.geteuid() == 0:
+        pytest.skip("CI host executor test requires non-root account")
+    allowed, _target, _archive, manifest, public_key, signature = _fixture(tmp_path)
+    with pytest.raises(HostExecutionError, match="approve-mutations"):
+        execute_host_staging(
+            manifest, allowed_site_roots=(allowed,), public_key=public_key, signature=signature,
+            apply=True,
+        )
+
+
+def test_host_executor_stages_and_verifies_signed_release(tmp_path):
+    if os.geteuid() == 0:
+        pytest.skip("CI host executor test requires non-root account")
+    allowed, target, _archive, manifest, public_key, signature = _fixture(tmp_path)
+    result = execute_host_staging(
+        manifest, allowed_site_roots=(allowed,), public_key=public_key, signature=signature,
+        apply=True, approve_mutations=True, actor="ci-operator",
+    )
+    assert result["mode"] == "host-staging-applied"
+    assert [item["status"] for item in result["results"]] == ["success"] * 3
+    assert (target / "releases" / "host-r1" / "index.html").read_text() == "safe staged content"
+    assert not (target / "current").exists()
+    audit = target / ".bamdeploy" / "audit.jsonl"
+    assert audit.stat().st_mode & 0o777 == 0o600
+    records = [json.loads(line) for line in audit.read_text().splitlines()]
+    assert len(records) == 3
+    assert all(record["status"] == "success" for record in records)
+    assert all("secret" not in json.dumps(record).lower() for record in records)
+
+
+def test_host_executor_refuses_root(tmp_path, monkeypatch):
+    allowed, _target, _archive, manifest, public_key, signature = _fixture(tmp_path)
+    monkeypatch.setattr(host_executor.os, "geteuid", lambda: 0)
+    with pytest.raises(HostExecutionError, match="root"):
+        execute_host_staging(
+            manifest, allowed_site_roots=(allowed,), public_key=public_key, signature=signature,
+        )
+
+
+def test_host_executor_refuses_target_outside_allowlist(tmp_path):
+    if os.geteuid() == 0:
+        pytest.skip("CI host executor test requires non-root account")
+    allowed, _target, _archive, manifest, public_key, signature = _fixture(tmp_path)
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    with pytest.raises(Exception, match="outside"):
+        execute_host_staging(
+            manifest, allowed_site_roots=(outside,), public_key=public_key, signature=signature,
+        )
+
+
+def test_host_executor_refuses_invalid_signature_before_mutation(tmp_path):
+    if os.geteuid() == 0:
+        pytest.skip("CI host executor test requires non-root account")
+    allowed, target, _archive, manifest, public_key, signature = _fixture(tmp_path)
+    signature.write_text("invalid", encoding="utf-8")
+    with pytest.raises(HostExecutionError, match="signature"):
+        execute_host_staging(
+            manifest, allowed_site_roots=(allowed,), public_key=public_key, signature=signature,
+            apply=True, approve_mutations=True,
+        )
+    assert not (target / "releases").exists()
+
+
+def test_host_executor_refuses_unowned_target(tmp_path, monkeypatch):
+    allowed, _target, _archive, manifest, public_key, signature = _fixture(tmp_path)
+    if os.geteuid() == 0:
+        pytest.skip("CI host executor test requires non-root account")
+    real_uid = os.geteuid()
+    monkeypatch.setattr(host_executor.os, "geteuid", lambda: real_uid + 1)
+    with pytest.raises(HostExecutionError, match="owned"):
+        execute_host_staging(
+            manifest, allowed_site_roots=(allowed,), public_key=public_key, signature=signature,
+        )
+
+
+def test_host_executor_requires_allowlist(tmp_path):
+    if os.geteuid() == 0:
+        pytest.skip("CI host executor test requires non-root account")
+    allowed, _target, _archive, manifest, public_key, signature = _fixture(tmp_path)
+    with pytest.raises(HostExecutionError, match="allowed site root"):
+        execute_host_staging(
+            manifest, allowed_site_roots=(), public_key=public_key, signature=signature,
+        )
