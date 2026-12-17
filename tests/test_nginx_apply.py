@@ -101,7 +101,7 @@ def test_nginx_apply_rolls_back_when_nginx_test_fails(nginx_dirs, monkeypatch):
         return subprocess.CompletedProcess(command, 0, "", "")
 
     monkeypatch.setattr(nginx_apply, "_run", run)
-    with pytest.raises(NginxApplyError, match="prior config restored"):
+    with pytest.raises(NginxApplyError, match="restore=passed.*rollback_validation=passed.*rollback_reload=passed"):
         apply_nginx_site(
             "shop.example.com", "/var/www/shop/current/public",
             apply=True, approve_mutations=True, replace_existing=True,
