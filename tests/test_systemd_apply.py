@@ -1,0 +1,111 @@
+from __future__ import annotations
+
+import grp
+import os
+import pwd
+import subprocess
+
+import pytest
+
+from bamdeploy import systemd_apply
+from bamdeploy.systemd_apply import SystemdApplyError, apply_systemd_unit
+
+
+@pytest.fixture
+def systemd_env(tmp_path, monkeypatch):
+    unit_dir = tmp_path / "systemd"
+    unit_dir.mkdir()
+    workdir = tmp_path / "site" / "current"
+    workdir.mkdir(parents=True)
+    executable = tmp_path / "node"
+    executable.write_text("#!/bin/sh\nexit 0\n")
+    executable.chmod(0o755)
+    monkeypatch.setattr(systemd_apply, "SYSTEMD_UNIT_DIR", unit_dir)
+    monkeypatch.setattr(systemd_apply.os, "geteuid", lambda: 0)
+    monkeypatch.setattr(systemd_apply.os, "access", lambda *args: True)
+    monkeypatch.setattr(systemd_apply.shutil, "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(systemd_apply.pwd, "getpwnam", lambda name: object())
+    monkeypatch.setattr(systemd_apply.grp, "getgrnam", lambda name: object())
+    calls = []
+
+    def run(command, **kwargs):
+        calls.append(command)
+        if command[1:3] == ["is-active", "--quiet"]:
+            return subprocess.CompletedProcess(command, 3, "", "")
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    monkeypatch.setattr(systemd_apply, "_run", run)
+    return unit_dir, workdir, executable, calls
+
+
+def test_systemd_apply_dry_run_changes_nothing(systemd_env):
+    unit_dir, workdir, executable, calls = systemd_env
+    result = apply_systemd_unit(
+        "catalog.service", user="catalog", group="catalog",
+        working_directory=str(workdir), executable=str(executable),
+    )
+    assert result["mode"] == "systemd-apply-dry-run"
+    assert not list(unit_dir.iterdir())
+    assert calls == []
+
+
+def test_systemd_apply_requires_approval(systemd_env):
+    _unit_dir, workdir, executable, _calls = systemd_env
+    with pytest.raises(SystemdApplyError, match="approve-mutations"):
+        apply_systemd_unit(
+            "catalog.service", user="catalog", group="catalog",
+            working_directory=str(workdir), executable=str(executable),
+            apply=True,
+        )
+
+
+def test_systemd_apply_verifies_then_starts_non_root_service(systemd_env):
+    unit_dir, workdir, executable, calls = systemd_env
+    result = apply_systemd_unit(
+        "catalog.service", user="catalog", group="catalog",
+        working_directory=str(workdir), executable=str(executable),
+        apply=True, approve_mutations=True, enable=True,
+    )
+    assert result["service_action"] == "start"
+    assert result["enabled"] is True
+    assert "User=catalog" in (unit_dir / "catalog.service").read_text()
+    verify_index = next(i for i, call in enumerate(calls) if call[1:3] == ["verify", str(unit_dir / "catalog.service")])
+    start_index = next(i for i, call in enumerate(calls) if call[1:3] == ["start", "catalog.service"])
+    assert verify_index < start_index
+
+
+def test_systemd_apply_backs_up_existing_unit(systemd_env):
+    unit_dir, workdir, executable, _calls = systemd_env
+    unit = unit_dir / "catalog.service"
+    unit.write_text("old unit")
+    result = apply_systemd_unit(
+        "catalog.service", user="catalog", group="catalog",
+        working_directory=str(workdir), executable=str(executable),
+        apply=True, approve_mutations=True, replace_existing=True,
+    )
+    assert result["backup_path"]
+    assert (unit_dir / result["backup_path"].split("/")[-1]).read_text() == "old unit"
+    assert "User=catalog" in unit.read_text()
+
+
+def test_systemd_apply_rolls_back_if_verify_fails(systemd_env, monkeypatch):
+    unit_dir, workdir, executable, calls = systemd_env
+    unit = unit_dir / "catalog.service"
+    unit.write_text("old unit")
+
+    def run(command, **kwargs):
+        calls.append(command)
+        if command[1:3] == ["is-active", "--quiet"]:
+            return subprocess.CompletedProcess(command, 3, "", "")
+        if command[1:2] == ["verify"]:
+            return subprocess.CompletedProcess(command, 1, "", "invalid")
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    monkeypatch.setattr(systemd_apply, "_run", run)
+    with pytest.raises(SystemdApplyError, match="previous unit restored"):
+        apply_systemd_unit(
+            "catalog.service", user="catalog", group="catalog",
+            working_directory=str(workdir), executable=str(executable),
+            apply=True, approve_mutations=True, replace_existing=True,
+        )
+    assert unit.read_text() == "old unit"
