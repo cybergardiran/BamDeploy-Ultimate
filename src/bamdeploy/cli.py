@@ -17,6 +17,7 @@ from bamdeploy.database import (
 )
 from bamdeploy.database_migrate import MigrationError, migrate_postgresql_with_backup
 from bamdeploy.deployment import DeploymentPlanError, create_deployment_plan
+from bamdeploy.dns import DNSCheckError, check_dns_records
 from bamdeploy.execution_policy import ExecutionPolicyError, validate_review_manifest
 from bamdeploy.executor import SandboxExecutionError, execute_sandbox_manifest
 from bamdeploy.host_executor import HostExecutionError, execute_host_staging
@@ -224,6 +225,9 @@ def main() -> int:
     service_activate.add_argument("--request-timeout", type=float, default=2.0)
     service_activate.add_argument("--apply", action="store_true")
     service_activate.add_argument("--approve-mutations", action="store_true")
+    dns_check = sub.add_parser("dns-check", help="Read-only DNS A/AAAA preflight; optionally compare expected server IPs")
+    dns_check.add_argument("hostname")
+    dns_check.add_argument("--expected-address", action="append", default=[], help="Expected server IP; repeat for multiple addresses")
     tls_check = sub.add_parser("tls-check", help="Read-only TLS certificate and expiry check; does not issue or renew certificates")
     tls_check.add_argument("hostname")
     tls_check.add_argument("--port", type=int, default=443)
@@ -408,6 +412,17 @@ def main() -> int:
             print(f"ERROR: {exc}", file=sys.stderr)
             return 2
         return 0
+
+    if args.command == "dns-check":
+        try:
+            result = check_dns_records(
+                args.hostname, expected_addresses=tuple(args.expected_address),
+            )
+            write_report(result, None)
+            return 1 if result["status"] == "mismatch" else 0
+        except DNSCheckError as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
 
     if args.command == "tls-check":
         try:
