@@ -45,6 +45,20 @@ VENV="${PREFIX}/venv"
 CLI="${VENV}/bin/bamdeploy"
 LINK="${BIN_DIR}/bamdeploy"
 
+# Refuse to replace an unrelated command or symlink before creating/upgrading the venv.
+if [[ -e "$LINK" || -L "$LINK" ]]; then
+  if [[ -L "$LINK" ]]; then
+    EXISTING_LINK="$(readlink -- "$LINK")"
+    if [[ "$EXISTING_LINK" != "$CLI" ]] && (( FORCE_LINK == 0 )); then
+      echo "Refusing to replace existing symlink: $LINK -> $EXISTING_LINK (use --force-link after review)." >&2
+      exit 1
+    fi
+  elif (( FORCE_LINK == 0 )); then
+    echo "Refusing to overwrite existing non-symlink: $LINK (use --force-link after review)." >&2
+    exit 1
+  fi
+fi
+
 if [[ -L "$VENV" ]]; then
   echo "Refusing virtualenv symlink: $VENV" >&2; exit 1
 fi
@@ -56,14 +70,6 @@ fi
 "${VENV}/bin/python" -m pip install --upgrade "$REPO_ROOT"
 [[ -x "$CLI" ]] || { echo "Installation completed but CLI entry point is missing." >&2; exit 1; }
 
-if [[ -e "$LINK" || -L "$LINK" ]]; then
-  if [[ ! -L "$LINK" ]]; then
-    if (( FORCE_LINK == 0 )); then
-      echo "Refusing to overwrite existing non-symlink: $LINK (use --force-link after review)." >&2
-      exit 1
-    fi
-  fi
-fi
 ln -sfn -- "$CLI" "$LINK"
 
 printf 'BamDeploy installed/updated successfully.\n'
