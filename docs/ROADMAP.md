@@ -2,47 +2,55 @@
 
 ## Phase 1 — safe foundation
 - [x] Python package and CLI
-- [x] Read-only project scanner
-- [x] ZIP metadata safety inspector
-- [x] JSON reports, tests and CI
-- [x] Add Ubuntu 22.04/24.04 × Python 3.11–3.13 CI matrix
+- [x] Read-only project scanner and runtime metadata inspection
+- [x] ZIP metadata safety inspection and bounded extraction
+- [x] JSON reports, unit tests and GitHub Actions CI
+- [x] Ubuntu 22.04/24.04 × Python 3.11–3.13 CI matrix
 - [ ] Expand project fixtures and VPS integration tests
 
 ## Phase 2 — analysis and TUI
 - [x] Textual terminal UI
-- [x] Runtime constraint inspection for Node.js, Python, PHP and Ruby metadata
-- [x] Read-only lockfile and runtime-manager file discovery (metadata presence only; no dependency resolution)
-- [x] Explicit detect / plan / deploy support matrix (see docs/SUPPORT_MATRIX.md)
-- [ ] Human-readable deployment plan; no server mutation yet
+- [x] Runtime constraint inspection for Node.js, Python, PHP and Ruby
+- [x] Lockfile and runtime-manager file discovery (metadata only)
+- [x] Detect / plan / support matrix
+- [ ] Human-readable guided deployment workflow
 
 ## Phase 3 — controlled deployment engine
-- [x] Strict review-manifest validation CLI: digest, operation IDs, approval flags, symlink checks and optional configured site-root allowlist; validation only\n- [x] Strict review-manifest validation: digest, typed operation IDs, duplicate rejection, approval flags, symlink checks and configured site-root boundary (no privileged execution)\n- [x] Non-mutating deployment plan and target/release-ID validation
-- [x] Release/shared directory layout and atomic current symlink activation (unit tests pass on Python 3.11–3.13)
-- [x] Bounded ZIP extraction into new inactive release directories (validated paths, file types, size limits; CI passed on Python 3.11–3.13)
-- [x] SHA-256 source and per-file manifests with drift verification (CI passed on Python 3.11–3.13)
+- [x] Non-mutating deployment plan and target/release-ID validation
+- [x] Typed review-only operation manifest and strict policy validator
+- [x] Release/shared layout, bounded inactive staging and atomic activation primitives
+- [x] SHA-256 source and per-file integrity manifests
+- [x] Detached Ed25519 artifact signing and verification
+- [x] Explicit shared-path linking
+- [x] HTTP health check and guarded rollback primitive
+- [x] Read-only systemd/Nginx/Apache/PHP-FPM capability probes
+- [x] Nginx static/proxy/PHP-FPM configuration renderer and nginx -t integration test
+- [x] Hardened systemd unit renderer
+- [x] Constrained unprivileged host staging: dry-run default, allowlisted existing site root, owner check, mandatory trusted artifact signature, explicit mutation approval, redacted audit log
 - [ ] Immutable release content policy
-- [x] Detached Ed25519 artifact signing, trusted public-key verification and optional mandatory gate in release-stage and sandbox-execute
-- [x] Explicit shared file/directory linking into staged releases (existing shared data only; no copy or delete)
-- [x] HTTP health check and guarded automatic rollback primitive (CI passed on Python 3.11–3.13; no service restart)
+- [ ] Host-side activation gate requiring verified prior release, explicit health URL and successful readiness check
 - [ ] Service-aware health checks, readiness windows and failure-injection tests
-- [x] Read-only systemd, Nginx, Apache and PHP-FPM binary/version capability probe (CI-tested; no service/config mutation)
-- [x] Nginx static/proxy/PHP-FPM config renderer (review-only; no file writes or reload)
-- [x] Nginx static/proxy generated-config parser integration test using `nginx -t` (CI; does not install or reload production config)
-- [ ] Nginx install/validation/reload adapter behind capability checks
-- [x] Hardened systemd service unit renderer (review-only; no unit writes, enable or restart)\n- [ ] systemd install/validation/reload adapter behind capability checks\n
+- [ ] Nginx install/validate/reload adapter behind capability checks
+- [ ] systemd install/validate/restart adapter behind capability checks
+
 ## Phase 4 — data, domains and operations
-- [x] PostgreSQL custom-format backup and read-only archive listing verification (no restore or migration)
+- [x] Bounded filesystem backup and restore into a new destination
+- [x] PostgreSQL custom-format backup and archive listing verification
+- [x] PostgreSQL restore into a new database only, explicit approval and no-overwrite semantics
+- [x] Disposable PostgreSQL 16 backup/restore round-trip CI
 - [ ] Database inventory and backup-first migration workflow
-- [x] PostgreSQL restore into a new database only, explicit approval, no-overwrite semantics and disposable PostgreSQL 16 round-trip CI
 - [ ] DNS and certificate adapters
-- [x] Bounded filesystem backup and restore into a new destination (no DB backup yet)
-- [ ] Database backup/migration workflow, monitoring and centralized audit history
-- [ ] DirectAdmin adapter only where official interfaces are verified
+- [ ] Monitoring and centralized audit history
+- [ ] DirectAdmin adapter through verified official interfaces only
 
-## Phase 5 — release hardening
-- [x] CI build of wheel/source distributions with Twine metadata validation and SHA-256 checksum artifact (no publishing or signing)\n- [ ] Integration tests on supported Ubuntu LTS versions
-- [ ] Failure injection and rollback tests
-- [x] Detached signed release artifacts and checksums (manual verification CLI; pipeline enforcement pending)
-- [x] Initial isolated Ubuntu installation guide (production installer/upgrade workflow remains pending)
+## Phase 5 — release hardening and delivery
+- [x] CI build of wheel/source distributions and Twine metadata validation
+- [x] Ubuntu 22.04/24.04 and Python 3.11–3.13 automated test matrix
+- [x] Nginx parser integration test
+- [x] PostgreSQL 16 integration test
+- [ ] Full Ubuntu VPS installation and upgrade integration tests
+- [ ] Failure injection and end-to-end rollback tests
+- [ ] Production installer/updater and signed release pipeline
+- [ ] Operational runbook and verified restore drill
 
-Roadmap checkboxes are not claims of production readiness. Each adapter needs an explicit tested support range.
+Roadmap checkboxes describe implemented code or automated tests, not production readiness. A release must pass VPS integration and rollback drills before it is recommended for a live site.
