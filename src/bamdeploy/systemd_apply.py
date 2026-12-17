@@ -193,7 +193,7 @@ def apply_systemd_unit(
             try:
                 _restore(unit_path, backup)
                 restore_status = "passed"
-            except Exception:
+            except (OSError, shutil.Error):
                 restore_status = "failed"
 
             if restore_status == "passed":
