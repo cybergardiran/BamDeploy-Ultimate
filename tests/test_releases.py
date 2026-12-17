@@ -6,7 +6,8 @@ from bamdeploy.releases import (
     ReleaseError,
     activate_release,
     initialize_release_layout,
-    rollback_release,\n    stage_release_from_zip,
+    rollback_release,
+    stage_release_from_zip,
 )
 
 
