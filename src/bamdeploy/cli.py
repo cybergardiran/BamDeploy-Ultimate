@@ -46,7 +46,10 @@ def main() -> int:
     init_release = sub.add_parser("release-init", help="Create releases/shared directories without deleting data")
     init_release.add_argument("site_root")
     stage = sub.add_parser("release-stage", help="Safely extract a ZIP into a new inactive release")
-    stage.add_argument("site_root")\n    stage.add_argument("archive")\n    stage.add_argument("--release-id", required=True)\n    activate = sub.add_parser("release-activate", help="Atomically activate an already-staged release")
+    stage.add_argument("site_root")
+    stage.add_argument("archive")
+    stage.add_argument("--release-id", required=True)
+    activate = sub.add_parser("release-activate", help="Atomically activate an already-staged release")
     activate.add_argument("site_root")
     activate.add_argument("release_id")
     rollback = sub.add_parser("release-rollback", help="Restore a prior release with concurrency guard")
@@ -66,7 +69,8 @@ def main() -> int:
 
     try:
         if args.command == "release-stage":
-            write_report(stage_release_from_zip(args.site_root, args.archive, args.release_id), None)\n        elif args.command == "release-init":
+            write_report(stage_release_from_zip(args.site_root, args.archive, args.release_id), None)
+        elif args.command == "release-init":
             write_report(initialize_release_layout(args.site_root), None)
         elif args.command == "release-activate":
             write_report(activate_release(args.site_root, args.release_id), None)
