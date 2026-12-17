@@ -83,7 +83,7 @@ def activate_release_with_systemd(
     except ReleaseError as exc:
         raise ServiceActivationError(f"Candidate release verification failed: {exc}") from exc
     if not verification.get("valid"):
-        raise ServiceActivationError("Candidate release failed SHA-256 integrity verification.")
+        raise ServiceActivationError("Candidate release verification failed: SHA-256 integrity mismatch.")
 
     root = Path(site_root).expanduser().resolve(strict=True)
     current = root / "current"
