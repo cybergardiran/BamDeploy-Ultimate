@@ -24,7 +24,7 @@ def test_rendered_nginx_config_passes_real_nginx_parser(tmp_path, mode, options)
         "/var/www/example.test/current/public",
         mode=mode,
         **options,
-    )["config"]
+    )["config"].replace("listen 80;", "listen 127.0.0.1:18080;")
     config = tmp_path / "nginx.conf"
     config.write_text(
         "worker_processes 1;\n"
