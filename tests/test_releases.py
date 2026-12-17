@@ -1,3 +1,4 @@
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -95,8 +96,6 @@ def test_refuses_unsafe_site_root(tmp_path):
 
 
 def test_stage_zip_creates_inactive_release_and_preserves_shared_data(tmp_path):
-    import zipfile
-
     root = site(tmp_path)
     shared = root / "shared" / "uploads"
     shared.mkdir()
@@ -116,8 +115,6 @@ def test_stage_zip_creates_inactive_release_and_preserves_shared_data(tmp_path):
 
 
 def test_stage_rejects_existing_release_without_modifying_it(tmp_path):
-    import zipfile
-
     root = site(tmp_path)
     existing = add_release(root, "build-001")
     archive = tmp_path / "site.zip"
