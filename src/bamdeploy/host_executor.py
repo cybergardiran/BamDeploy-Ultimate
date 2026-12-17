@@ -46,13 +46,23 @@ def _real_path_without_symlinks(value: str | Path, *, strict: bool = True) -> Pa
         raise HostExecutionError("Configured path cannot be resolved safely.") from exc
 
 
+def _prepare_audit_directory(target: Path) -> Path:
+    directory = target / ".bamdeploy"
+    if directory.is_symlink():
+        raise HostExecutionError("Audit directory cannot be a symlink.")
+    if directory.exists() and not directory.is_dir():
+        raise HostExecutionError("Audit path exists but is not a directory.")
+    if directory.exists() and directory.stat().st_uid != os.geteuid():
+        raise HostExecutionError("Audit directory must be owned by the deployment account.")
+    directory.mkdir(mode=0o700, exist_ok=True)
+    directory.chmod(0o700)
+    return directory
+
+
 def _audit(path: Path, record: dict[str, Any]) -> None:
     parent = path.parent
-    if parent.is_symlink():
-        raise HostExecutionError("Audit directory cannot be a symlink.")
-    parent.mkdir(mode=0o700, parents=False, exist_ok=True)
-    if parent.is_symlink() or not parent.is_dir():
-        raise HostExecutionError("Audit directory is unsafe.")
+    if parent.is_symlink() or not parent.is_dir() or parent.stat().st_uid != os.geteuid():
+        raise HostExecutionError("Audit directory is unsafe or not owned by the deployment account.")
     flags = os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0)
     fd = os.open(path, flags, 0o600)
     try:
@@ -117,7 +127,7 @@ def execute_host_staging(
             "note": "No files changed. Host execution is restricted to signed inactive staging and verification.",
         }
 
-    audit = target / ".bamdeploy" / "audit.jsonl"
+    audit = _prepare_audit_directory(target) / "audit.jsonl"
     operations = (
         ("initialize_release_layout", lambda: initialize_release_layout(target)),
         ("stage_archive", lambda: stage_release_from_zip(target, archive, validation["release_id"])),
