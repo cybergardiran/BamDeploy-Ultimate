@@ -66,13 +66,18 @@ def _inside(path: Path, root: Path) -> Path:
 
 
 def _audit(audit_path: Path, record: dict) -> None:
+    if audit_path.parent.is_symlink():
+        raise SandboxExecutionError("Audit directory cannot be a symlink.")
     audit_path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if audit_path.parent.is_symlink() or not audit_path.parent.is_dir():
+        raise SandboxExecutionError("Audit directory is unsafe.")
     flags = os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0)
     fd = os.open(audit_path, flags, 0o600)
     try:
         info = os.fstat(fd)
         if not stat.S_ISREG(info.st_mode):
             raise SandboxExecutionError("Audit destination is not a regular file.")
+        os.fchmod(fd, 0o600)
         fcntl.flock(fd, fcntl.LOCK_EX)
         data = (json.dumps(record, sort_keys=True, separators=(",", ":")) + "\n").encode()
         os.write(fd, data)
