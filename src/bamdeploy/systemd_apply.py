@@ -89,7 +89,7 @@ def apply_systemd_unit(
     if SYSTEMD_UNIT_DIR.is_symlink() or not SYSTEMD_UNIT_DIR.is_dir() or not os.access(SYSTEMD_UNIT_DIR, os.W_OK | os.X_OK):
         raise SystemdApplyError("Systemd unit directory must be an existing writable real directory.")
     try:
-        pwd.getpwnam(user)
+        service_account = pwd.getpwnam(user)
         grp.getgrnam(group)
     except KeyError as exc:
         raise SystemdApplyError("The configured non-root service account/group must already exist.") from exc
@@ -100,7 +100,7 @@ def apply_systemd_unit(
     if (
         not executable_path.is_file()
         or not os.access(executable_path, os.X_OK)
-        or executable_path.stat().st_uid != 0
+        or executable_path.stat().st_uid not in (0, service_account.pw_uid)
         or stat.S_IMODE(executable_path.stat().st_mode) & 0o022
     ):
         raise SystemdApplyError("Resolved service executable must be root-owned, executable and not group/world-writable.")
