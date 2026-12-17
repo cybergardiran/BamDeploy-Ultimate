@@ -1,0 +1,23 @@
+# Security policy
+
+## Current guarantees
+
+- Project scanning is read-only.
+- ZIP inspection does not extract archive members.
+- Absolute paths and parent-directory traversal are rejected.
+- Symlink and encrypted ZIP entries are rejected.
+- Entry count, per-file size, aggregate uncompressed size, path depth and compression ratio are bounded.
+- Project scripts are never executed.
+
+## Requirements for future privileged execution
+
+1. Dry-run plan showing exact target paths and operations.
+2. Least-privilege service account and minimal privileged helper.
+3. Strict operation allowlist; no arbitrary command execution.
+4. Backups and verified restore path before high-risk changes.
+5. Explicit approval for migrations, DNS, TLS and service restarts.
+6. Structured audit logs with secrets redacted.
+7. Atomic release activation and health-check-gated rollback.
+8. No credentials in source control, logs or command-line arguments.
+
+Report vulnerabilities privately through GitHub security reporting rather than publishing exploit details.
