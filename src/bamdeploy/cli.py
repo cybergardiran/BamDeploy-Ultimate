@@ -17,6 +17,7 @@ from bamdeploy.releases import (
 )
 from bamdeploy.runtime import inspect_runtime
 from bamdeploy.scanner import scan_project
+from bamdeploy.shared import link_shared_paths
 
 
 def write_report(data: dict, output: str | None) -> None:
@@ -49,6 +50,10 @@ def main() -> int:
     stage.add_argument("site_root")
     stage.add_argument("archive")
     stage.add_argument("--release-id", required=True)
+    shared = sub.add_parser("release-link-shared", help="Link explicit existing shared paths into a staged release")
+    shared.add_argument("site_root")
+    shared.add_argument("release_id")
+    shared.add_argument("--path", action="append", required=True, help="Relative path under shared/; repeat for multiple paths")
     activate = sub.add_parser("release-activate", help="Atomically activate an already-staged release")
     activate.add_argument("site_root")
     activate.add_argument("release_id")
@@ -72,6 +77,8 @@ def main() -> int:
             write_report(stage_release_from_zip(args.site_root, args.archive, args.release_id), None)
         elif args.command == "release-init":
             write_report(initialize_release_layout(args.site_root), None)
+        elif args.command == "release-link-shared":
+            write_report(link_shared_paths(args.site_root, args.release_id, args.path), None)
         elif args.command == "release-activate":
             write_report(activate_release(args.site_root, args.release_id), None)
         elif args.command == "release-rollback":
