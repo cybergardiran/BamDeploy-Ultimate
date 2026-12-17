@@ -13,6 +13,7 @@ from pathlib import Path
 from zipfile import BadZipFile
 
 from bamdeploy.archive import UnsafeArchiveError, extract_zip_bounded
+from bamdeploy.integrity import IntegrityError, create_manifest, verify_manifest
 
 _RELEASE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 _PROTECTED = {Path("/etc"), Path("/usr"), Path("/var"), Path("/home"), Path("/root")}
@@ -125,20 +126,42 @@ def stage_release_from_zip(
     destination.mkdir(mode=0o755)
     try:
         result = extract_zip_bounded(str(source), str(destination))
-    except (OSError, ValueError, BadZipFile, UnsafeArchiveError) as exc:
+    except (OSError, ValueError, BadZipFile, UnsafeArchiveError, IntegrityError) as exc:
         # This directory was created by this call; never remove a pre-existing release.
         if destination.is_dir() and not destination.is_symlink():
             shutil.rmtree(destination)
         raise ReleaseError(f"Release staging failed: {exc}") from exc
+
+    try:
+        integrity = create_manifest(destination, source)
+    except (OSError, ValueError, IntegrityError) as exc:
+        if destination.is_dir() and not destination.is_symlink():
+            shutil.rmtree(destination)
+        raise ReleaseError(f"Release integrity manifest creation failed: {exc}") from exc
 
     return {
         "release_id": release_id,
         "path": str(destination),
         "files": result["files"],
         "bytes": result["bytes"],
+        "integrity": integrity,
         "active": False,
         "executed": False,
     }
+
+
+def verify_release(site_root: str | Path, release_id: str) -> dict:
+    """Verify staged release files against its SHA-256 manifest."""
+    release_id = _release_id(release_id)
+    root = _site_root(site_root)
+    releases, _shared, _current = _validate_layout(root)
+    candidate = releases / release_id
+    if candidate.is_symlink() or not candidate.is_dir():
+        raise ReleaseError("Release must exist as a real directory under releases/.")
+    try:
+        return {"release_id": release_id, **verify_manifest(candidate)}
+    except (OSError, ValueError, IntegrityError) as exc:
+        raise ReleaseError(f"Release verification failed: {exc}") from exc
 
 
 def activate_release(site_root: str | Path, release_id: str) -> dict[str, str | None]:
