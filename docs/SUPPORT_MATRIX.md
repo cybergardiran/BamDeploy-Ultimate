@@ -32,6 +32,7 @@ This matrix distinguishes metadata detection from operations actually implemente
 - systemd unit rendering plus guarded root-only apply, `systemd-analyze verify`, service start/restart and rollback attempts.
 - systemd-coordinated release activation with service readiness polling and separate release/service rollback reporting. Automated tests cover success and injected failure paths; real VPS validation remains pending.
 - PostgreSQL custom-format backup/restore and backup-first SQL migration; restore is restricted to a new database with explicit approval.
+- Read-only TLS endpoint inspection: platform trust-store and hostname verification, SAN/issuer/expiry reporting; does not issue or renew certificates.
 - Local isolated checkout installer/updater and CI smoke test; it does not provision OS packages or host services.
 - Host doctor: binary/version presence only; it does not validate full server configuration or application health.
 
@@ -39,7 +40,7 @@ This matrix distinguishes metadata detection from operations actually implemente
 
 - Framework-specific build/dependency installation recipes and application-specific runtime orchestration.
 - Apache virtual-host management and PHP-FPM pool lifecycle management.
-- DNS automation, ACME/Let's Encrypt issuance and renewal orchestration.
+- DNS automation, ACME/Let's Encrypt issuance and renewal orchestration (TLS inspection is available, but not issuance/renewal).
 - DirectAdmin integration.
 - Complete multi-site inventory, orchestration, per-site policy and centralized audit retention/monitoring.
 - Unattended production host provisioning and signed release publication/update pipeline.
