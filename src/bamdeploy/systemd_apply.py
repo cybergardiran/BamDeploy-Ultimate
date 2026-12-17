@@ -97,14 +97,21 @@ def apply_systemd_unit(
     if executable_path.is_symlink() or not executable_path.is_file() or not os.access(executable_path, os.X_OK):
         raise SystemdApplyError("Service executable must be an existing executable non-symlink file.")
     workdir = Path(working_directory)
-    if workdir.is_symlink() or not workdir.is_dir():
-        raise SystemdApplyError("Working directory must already exist as a real directory.")
+    if not workdir.is_absolute() or workdir.name != "current" or not workdir.is_symlink():
+        raise SystemdApplyError("Working directory must be the managed current/ release symlink.")
+    link_target = Path(os.readlink(workdir))
+    if link_target.is_absolute() or len(link_target.parts) != 2 or link_target.parts[0] != "releases":
+        raise SystemdApplyError("Current symlink must point to a relative releases/<release-id> target.")
+    resolved_workdir = workdir.resolve(strict=True)
+    site_root = workdir.parent
+    if resolved_workdir.parent != site_root / "releases" or not resolved_workdir.is_dir() or resolved_workdir.is_symlink():
+        raise SystemdApplyError("Current symlink target must be a real release directory inside this site.")
     if environment_file:
         env_path = Path(environment_file)
         if env_path.is_symlink() or not env_path.is_file():
             raise SystemdApplyError("Environment file must already exist as a regular non-symlink file.")
         env_stat = env_path.stat()
-        if env_stat.st_uid != 0 or stat.S_IMODE(env_stat.st_mode) & 0o027:
+        if env_stat.st_uid != 0 or stat.S_IMODE(env_stat.st_mode) & 0o077:
             raise SystemdApplyError("Environment file must be root-owned and not accessible to group/others.")
     analyze = shutil.which("systemd-analyze")
     systemctl = shutil.which("systemctl")
