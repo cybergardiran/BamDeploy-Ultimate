@@ -1,6 +1,8 @@
 """Explicit, rollback-aware systemd unit installation and service activation."""
 from __future__ import annotations
 
+# ruff: noqa: I001 -- keep stdlib import groups explicit.
+
 import grp
 import os
 import pwd
