@@ -9,6 +9,7 @@ from pathlib import Path
 from bamdeploy.archive import UnsafeArchiveError, inspect_zip
 from bamdeploy.capabilities import probe_host_capabilities
 from bamdeploy.deployment import DeploymentPlanError, create_deployment_plan
+from bamdeploy.executor import SandboxExecutionError, execute_sandbox_manifest
 from bamdeploy.operations import create_execution_manifest
 from bamdeploy.releases import (
     ReleaseError,
@@ -54,6 +55,11 @@ def main() -> int:
     execution_plan.add_argument("--release-id", required=True)
     execution_plan.add_argument("--archive", required=True)
     execution_plan.add_argument("--json", dest="output")
+    sandbox_exec = sub.add_parser("sandbox-execute", help="Dry-run or apply the supported staging subset inside an existing sandbox")
+    sandbox_exec.add_argument("manifest", help="JSON file produced by execution-plan")
+    sandbox_exec.add_argument("--sandbox-root", required=True, help="Existing isolated directory; archive must be inside it")
+    sandbox_exec.add_argument("--apply", action="store_true", help="Actually create layout, stage and verify inside the sandbox")
+    sandbox_exec.add_argument("--actor", default="local-operator")
     init_release = sub.add_parser("release-init", help="Create releases/shared directories without deleting data")
     init_release.add_argument("site_root")
     stage = sub.add_parser("release-stage", help="Safely extract a ZIP into a new inactive release")
@@ -96,7 +102,13 @@ def main() -> int:
         return 0
 
     try:
-        if args.command == "execution-plan":
+        if args.command == "sandbox-execute":
+            manifest_path = Path(args.manifest)
+            if manifest_path.is_symlink() or not manifest_path.is_file():
+                raise SandboxExecutionError("Manifest must be an existing regular, non-symlink file.")
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            write_report(execute_sandbox_manifest(manifest, args.sandbox_root, apply=args.apply, actor=args.actor), None)
+        elif args.command == "execution-plan":
             write_report(create_execution_manifest(args.source, args.target, args.release_id, args.archive), args.output)
         elif args.command == "release-stage":
             write_report(stage_release_from_zip(args.site_root, args.archive, args.release_id), None)
@@ -126,7 +138,7 @@ def main() -> int:
             write_report(create_deployment_plan(args.source, args.target, args.release_id), args.output)
         else:
             write_report(inspect_zip(args.path), args.output)
-    except (OSError, ValueError, UnsafeArchiveError, DeploymentPlanError, ReleaseError) as exc:
+    except (OSError, ValueError, UnsafeArchiveError, DeploymentPlanError, ReleaseError, SandboxExecutionError, json.JSONDecodeError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
     return 0
