@@ -29,6 +29,7 @@ from bamdeploy.releases import (
 from bamdeploy.runtime import inspect_runtime
 from bamdeploy.scanner import scan_project
 from bamdeploy.shared import link_shared_paths
+from bamdeploy.webserver import WebServerConfigError, render_nginx_site
 from bamdeploy.signing import (
     SignatureError,
     generate_ed25519_keypair,
@@ -130,6 +131,16 @@ def main() -> int:
     restore = sub.add_parser("restore-files", help="Restore a verified ZIP backup into a new destination; never overwrites")
     restore.add_argument("backup")
     restore.add_argument("destination")
+    nginx = sub.add_parser("nginx-config", help="Render a review-only Nginx site config; does not write or reload")
+    nginx.add_argument("domain")
+    nginx.add_argument("document_root")
+    nginx.add_argument("--mode", choices=["static", "proxy", "php-fpm"], default="static")
+    nginx.add_argument("--upstream-host", default="127.0.0.1")
+    nginx.add_argument("--upstream-port", type=int)
+    nginx.add_argument("--php-socket")
+    nginx.add_argument("--certificate")
+    nginx.add_argument("--private-key")
+    nginx.add_argument("--json", dest="output")
     sub.add_parser("doctor", help="Read-only host capability report; no service or config changes")
     sub.add_parser("tui", help="Launch the interactive terminal inspector")
     archive = sub.add_parser("inspect-zip", help="Inspect ZIP without extracting")
@@ -180,6 +191,20 @@ def main() -> int:
         try:
             write_report(restore_filesystem_backup(args.backup, args.destination), None)
         except (BackupError, OSError, ValueError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
+        return 0
+
+    if args.command == "nginx-config":
+        try:
+            result = render_nginx_site(
+                args.domain, args.document_root, mode=args.mode,
+                upstream_host=args.upstream_host, upstream_port=args.upstream_port,
+                php_socket=args.php_socket, certificate=args.certificate,
+                private_key=args.private_key,
+            )
+            write_report(result, args.output)
+        except (WebServerConfigError, OSError) as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
             return 2
         return 0
