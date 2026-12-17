@@ -29,7 +29,7 @@
 - [ ] systemd and web-server adapters behind capability checks
 
 ## Phase 4 — data, domains and operations
-- [ ] Database inventory and backup-first migration workflow
+- [x] PostgreSQL custom-format backup and read-only archive listing verification (no restore or migration)\n- [ ] Database inventory, tested restore and backup-first migration workflow
 - [ ] DNS and certificate adapters
 - [x] Bounded filesystem backup and restore into a new destination (no DB backup yet)
 - [ ] Database backup/migration workflow, monitoring and centralized audit history
