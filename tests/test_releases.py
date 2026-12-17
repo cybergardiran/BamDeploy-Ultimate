@@ -19,10 +19,11 @@ def site(tmp_path: Path) -> Path:
 
 
 def add_release(root: Path, release_id: str) -> Path:
-    path = root / "releases" / release_id
-    path.mkdir()
-    (path / "marker.txt").write_text(release_id, encoding="utf-8")
-    return path
+    archive = root.parent / f"{release_id}.zip"
+    with zipfile.ZipFile(archive, "w") as bundle:
+        bundle.writestr("marker.txt", release_id)
+    stage_release_from_zip(root, archive, release_id)
+    return root / "releases" / release_id
 
 
 def test_initialize_layout_is_idempotent_and_preserves_existing_data(tmp_path):
@@ -134,3 +135,18 @@ def test_stage_invalid_archive_cleans_only_new_incomplete_release(tmp_path):
         stage_release_from_zip(root, archive, "bad-build")
     assert not (root / "releases/bad-build").exists()
     assert not (tmp_path / "outside.txt").exists()
+
+
+
+def test_activation_refuses_tampered_release_without_switching_current(tmp_path):
+    root = site(tmp_path)
+    add_release(root, "good")
+    add_release(root, "tampered")
+    activate_release(root, "good")
+    marker = root / "releases" / "tampered" / "marker.txt"
+    marker.write_text("changed after staging", encoding="utf-8")
+
+    with pytest.raises(ReleaseError, match="integrity"):
+        activate_release(root, "tampered")
+
+    assert (root / "current").readlink() == Path("releases/good")
