@@ -19,7 +19,7 @@
 - [x] Release/shared directory layout and atomic current symlink activation (unit tests pass on Python 3.11–3.13)
 - [x] Bounded ZIP extraction into new inactive release directories (validated paths, file types, size limits; CI passed on Python 3.11–3.13)
 - [x] SHA-256 source and per-file manifests with drift verification (CI passed on Python 3.11–3.13)
-- [ ] Immutable release content policy and externally trusted artifact signatures
+- [ ] Immutable release content policy and externally trusted artifact signatures\n- [x] Detached Ed25519 artifact signing and explicit public-key verification (not yet enforced by staging)
 - [x] Explicit shared file/directory linking into staged releases (existing shared data only; no copy or delete)
 - [x] HTTP health check and guarded automatic rollback primitive (CI passed on Python 3.11–3.13; no service restart)
 - [ ] Service-aware health checks, readiness windows and failure-injection tests
@@ -34,7 +34,7 @@
 ## Phase 5 — release hardening
 - [ ] Integration tests on supported Ubuntu LTS versions
 - [ ] Failure injection and rollback tests
-- [ ] Signed release artifacts and checksums
+- [x] Detached signed release artifacts and checksums (manual verification CLI; pipeline enforcement pending)
 - [x] Initial isolated Ubuntu installation guide (production installer/upgrade workflow remains pending)
 
 Roadmap checkboxes are not claims of production readiness. Each adapter needs an explicit tested support range.
