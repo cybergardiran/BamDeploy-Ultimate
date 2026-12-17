@@ -15,8 +15,11 @@ from bamdeploy.systemd_apply import SystemdApplyError, apply_systemd_unit
 def systemd_env(tmp_path, monkeypatch):
     unit_dir = tmp_path / "systemd"
     unit_dir.mkdir()
-    workdir = tmp_path / "site" / "current"
-    workdir.mkdir(parents=True)
+    site = tmp_path / "site"
+    release = site / "releases" / "r1"
+    release.mkdir(parents=True)
+    workdir = site / "current"
+    workdir.symlink_to("releases/r1")
     executable = tmp_path / "node"
     executable.write_text("#!/bin/sh\nexit 0\n")
     executable.chmod(0o755)
