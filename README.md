@@ -35,7 +35,9 @@ ruff check .
 ## CLI
 
 ```bash
-bamdeploy backup-files /path/to/data /secure/backups/data.zip\nbamdeploy restore-files /secure/backups/data.zip /path/to/new-restore\nbamdeploy doctor  # read-only host capability report
+bamdeploy backup-files /path/to/data /secure/backups/data.zip
+bamdeploy restore-files /secure/backups/data.zip /path/to/new-restore
+bamdeploy doctor  # read-only host capability report
 bamdeploy keygen --private-key ./signing/private.pem --public-key ./signing/public.pem
 bamdeploy sign-archive ./release.zip --private-key ./signing/private.pem --signature ./release.zip.sig
 bamdeploy verify-signature ./release.zip --public-key ./signing/public.pem --signature ./release.zip.sig
