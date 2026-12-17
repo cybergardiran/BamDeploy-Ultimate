@@ -6,7 +6,7 @@ from bamdeploy.runtime import inspect_runtime
 def test_reads_declared_node_and_python_constraints(tmp_path):
     (tmp_path / ".nvmrc").write_text("22", encoding="utf-8")
     (tmp_path / "pyproject.toml").write_text(
-        '[project]\\nrequires-python = ">=3.11,<3.14"\\n', encoding="utf-8"
+        '[project]\nrequires-python = ">=3.11,<3.14"\n', encoding="utf-8"
     )
     (tmp_path / "package.json").write_text(json.dumps({
         "engines": {"node": ">=20"}
