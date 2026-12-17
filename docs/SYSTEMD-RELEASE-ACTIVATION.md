@@ -1,3 +1,40 @@
-ublic key must be trusted out-of-band. `release-stage` and `sandbox-execute` can require a valid signature with `--require-signature`. The sandbox executor requires an existing real directory as its root. It maps the manifest target to `sandbox-root/site`, logs only operation metadata (not file contents or environment values) to `.bamdeploy/audit.jsonl`, and does not execute activation, health checks, build scripts, shell commands, service changes or database operations. For supply-chain protection, `sandbox-execute` accepts `--public-key` and `--signature`; `--require-signature` refuses to stage unless the archive verifies against that out-of-band trusted Ed25519 public key. Signature verification occurs before any sandbox mutation. This remains an experimental sandbox-only executor, not a production VPS deployment mechanism. `host-stage` is a separate constrained host-side release path: it supports root and non-root execution, validates the review manifest against explicit `--allowed-site-root` values, and requires a detached signature from an out-of-band trusted key. It is dry-run by default; `--apply` also requires `--approve-mutations`. Optional `--activate` additionally requires an explicit HTTP(S) health URL and an existing active release for rollback. It records redacted operation metadata in `.bamdeploy/audit.jsonl`. It never runs project build scripts, shell commands or database migrations. Live Nginx and systemd changes are handled only by their separate explicitly approved adapters. This is not yet a complete production installer or VPS-validated deployer.
+# systemd-coordinated release activation
 
-See [Architecture](docs/ARCHITECTURE.md), [Security](docs/SECURITY.md), and [Roadmap](docs/ROADMAP.md).
+`bamdeploy release-systemd-activate` coordinates a verified release switch with one
+explicit systemd service and an HTTP readiness window.
+
+## Safety model
+
+- Dry-run is the default.
+- Applying requires root, `--apply`, and `--approve-mutations`.
+- The candidate and currently active release must both pass their SHA-256 integrity
+  manifests before any mutation.
+- A valid previous active release is mandatory as the rollback target.
+- Only a simple explicitly named `.service` unit is accepted.
+- BamDeploy switches the managed `current` symlink, starts/restarts the unit, and
+  polls systemd state plus the HTTP endpoint until healthy or the readiness window ends.
+- If start or readiness fails, it attempts to restore the prior symlink and prior
+  service state. Release and service rollback outcomes are reported separately.
+- The adapter does not install/edit unit files, alter Nginx, execute project scripts,
+  change databases, or install packages.
+
+## Dry-run
+
+```bash
+bamdeploy release-systemd-activate /var/www/example.test build-2026-12-17 \
+  --unit example-app.service --health-url https://example.test/health
+```
+
+## Explicit apply
+
+Review the dry-run output and verify the site root, release ID, unit, and health URL.
+Then, only during an approved maintenance window:
+
+```bash
+sudo bamdeploy release-systemd-activate /var/www/example.test build-2026-12-17 \
+  --unit example-app.service --health-url https://example.test/health \
+  --apply --approve-mutations
+```
+
+This feature has automated tests but still requires validation on a disposable Ubuntu
+host with a real systemd service before it is recommended for production use.
