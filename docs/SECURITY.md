@@ -33,7 +33,7 @@ Report vulnerabilities privately through GitHub security reporting rather than p
 
 ## Artifact signing
 
-ZIP artifacts can be signed with Ed25519 detached signatures. Private keys are created with restrictive permissions and signing refuses private-key files accessible to group or other users. Public-key trust distribution remains an operator responsibility; never trust a public key supplied alongside an untrusted artifact. Signature verification is currently an explicit CLI operation and is not yet a mandatory gate in release staging or sandbox execution.
+ZIP artifacts can be signed with Ed25519 detached signatures. Private keys are created with restrictive permissions and signing refuses private-key files accessible to group or other users. Public-key trust distribution remains an operator responsibility; never trust a public key supplied alongside an untrusted artifact. Signature verification is an explicit opt-in gate in release staging and sandbox execution; use `--require-signature` to make it mandatory for either path. The default remains compatible with unsigned local test archives.
 
 ## Filesystem backups
 
