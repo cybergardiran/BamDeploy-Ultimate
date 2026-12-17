@@ -15,7 +15,7 @@
 - [ ] Human-readable deployment plan; no server mutation yet
 
 ## Phase 3 — controlled deployment engine
-- [x] Non-mutating deployment plan and target/release-ID validation
+- [ ] Non-mutating deployment plan and target/release-ID validation (implementation committed; CI verification pending)
 - [ ] Immutable releases and atomic current symlink
 - [ ] Shared persistent storage handling
 - [ ] Health checks and rollback
