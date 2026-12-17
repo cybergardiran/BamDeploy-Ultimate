@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+# ruff: noqa: I001 -- keep explicit package imports grouped for these monkeypatch tests.
+
 import json
 import os
 import zipfile
