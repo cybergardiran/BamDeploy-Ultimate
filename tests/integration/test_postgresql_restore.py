@@ -37,6 +37,7 @@ def test_real_postgresql_backup_and_restore_into_new_database(tmp_path: Path):
     created = []
 
     try:
+        assert _psql(host, port, username, "postgres", f"SELECT 1 FROM pg_database WHERE datname = '{target_db}'") == ""
         _psql(host, port, username, "postgres", f'CREATE DATABASE "{source_db}"')
         created.append(source_db)
         _psql(
@@ -47,11 +48,13 @@ def test_real_postgresql_backup_and_restore_into_new_database(tmp_path: Path):
         backup_postgresql(
             archive, host=host, port=port, username=username, database=source_db, timeout=120,
         )
+        # The target name was confirmed absent; include it in cleanup even if restore fails
+        # after CREATE DATABASE has succeeded.
+        created.append(target_db)
         result = restore_postgresql_to_new_database(
             archive, host=host, port=port, username=username, database=target_db,
             confirm_new_database=True, timeout=120,
         )
-        created.append(target_db)
         assert result["restored"] is True
         assert _psql(
             host, port, username, target_db,
