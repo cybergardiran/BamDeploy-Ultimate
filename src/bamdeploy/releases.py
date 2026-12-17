@@ -173,6 +173,9 @@ def activate_release(site_root: str | Path, release_id: str) -> dict[str, str | 
     candidate = releases / release_id
     if candidate.is_symlink() or not candidate.is_dir():
         raise ReleaseError("Release must already exist as a real directory under releases/.")
+    verification = verify_release(root, release_id)
+    if not verification["valid"]:
+        raise ReleaseError("Activation refused: release integrity verification failed.")
     previous = _current_release(releases, current)
     if previous == release_id:
         return {"active_release": release_id, "previous_release": previous, "changed": "false"}
