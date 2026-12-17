@@ -6,7 +6,6 @@ import shutil
 import subprocess
 from typing import Any
 
-from bamdeploy.health import check_http_health
 
 
 _UNIT = re.compile(r"^[A-Za-z0-9_.@:-]+\.service$")
