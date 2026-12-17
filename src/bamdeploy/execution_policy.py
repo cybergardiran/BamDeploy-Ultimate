@@ -125,6 +125,32 @@ def validate_review_manifest(
         raise ExecutionPolicyError("Archive must be an existing regular file.")
     if not source.is_dir():
         raise ExecutionPolicyError("Source must be an existing directory.")
+    if (
+        str(source) != manifest.get("source")
+        or str(target) != manifest.get("target")
+        or str(archive) != stage_parameters.get("archive")
+    ):
+        raise ExecutionPolicyError("Manifest paths must be canonical absolute paths without traversal components.")
+
+    expected_parameters = (
+        {"site_root": str(target)},
+        {"site_root": str(target), "archive": str(archive), "release_id": release_id},
+        {"site_root": str(target), "release_id": release_id},
+        {"site_root": str(target), "release_id": release_id},
+        {"release_path": str(target / "releases" / release_id), "requires_explicit_url": True},
+    )
+    expected_flags = (
+        (True, True),
+        (True, True),
+        (False, False),
+        (True, True),
+        (False, False),
+    )
+    for item, parameters, flags in zip(operations, expected_parameters, expected_flags, strict=True):
+        if item["parameters"] != parameters:
+            raise ExecutionPolicyError("Operation parameters do not match the canonical deployment plan.")
+        if (item["mutates_state"], item["approval_required"]) != flags:
+            raise ExecutionPolicyError("Operation mutation/approval flags do not match policy.")
 
     if allowed_site_roots is not None:
         roots = tuple(Path(root).expanduser().resolve(strict=True) for root in allowed_site_roots)
