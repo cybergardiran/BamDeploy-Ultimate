@@ -12,6 +12,7 @@ from bamdeploy.capabilities import probe_host_capabilities
 from bamdeploy.database import (
     DatabaseBackupError,
     backup_postgresql,
+    restore_postgresql_to_new_database,
     verify_postgresql_backup,
 )
 from bamdeploy.deployment import DeploymentPlanError, create_deployment_plan
@@ -130,6 +131,14 @@ def main() -> int:
     pg_verify = sub.add_parser("verify-postgresql-backup", help="Read-only archive listing check using pg_restore --list")
     pg_verify.add_argument("backup")
     pg_verify.add_argument("--timeout", type=int, default=120)
+    pg_restore = sub.add_parser("restore-postgresql", help="Restore only into a newly-created database; never drops or overwrites")
+    pg_restore.add_argument("backup")
+    pg_restore.add_argument("--host", required=True)
+    pg_restore.add_argument("--port", type=int, default=5432)
+    pg_restore.add_argument("--username", required=True)
+    pg_restore.add_argument("--database", required=True, help="Name for the new target database")
+    pg_restore.add_argument("--confirm-new-database", action="store_true", help="Explicitly approve creation of a new database")
+    pg_restore.add_argument("--timeout", type=int, default=1800)
     backup = sub.add_parser("backup-files", help="Create a verified bounded ZIP backup of a filesystem tree (no databases)")
     backup.add_argument("source")
     backup.add_argument("destination")
@@ -179,6 +188,19 @@ def main() -> int:
     if args.command == "backup-postgresql":
         try:
             result = backup_postgresql(args.output, host=args.host, port=args.port, username=args.username, database=args.database, timeout=args.timeout)
+            write_report(result, None)
+        except (DatabaseBackupError, OSError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
+        return 0
+
+    if args.command == "restore-postgresql":
+        try:
+            result = restore_postgresql_to_new_database(
+                args.backup, host=args.host, port=args.port, username=args.username,
+                database=args.database, confirm_new_database=args.confirm_new_database,
+                timeout=args.timeout,
+            )
             write_report(result, None)
         except (DatabaseBackupError, OSError) as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
