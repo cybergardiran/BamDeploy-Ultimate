@@ -30,7 +30,7 @@ def inspect_ubuntu_host(*, os_release_path: Path = Path("/etc/os-release"),
     supported = distro == "ubuntu" and version in {"22.04", "24.04"}
     disk = None
     try:
-        usage = __import__("shutil").disk_usage(root_path)
+        usage = shutil.disk_usage(root_path)
         disk = {"total_bytes": usage.total, "free_bytes": usage.free}
     except OSError:
         disk = {"error": "unavailable"}
