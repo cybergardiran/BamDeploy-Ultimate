@@ -31,7 +31,8 @@
 ## Phase 4 — data, domains and operations
 - [ ] Database inventory and backup-first migration workflow
 - [ ] DNS and certificate adapters
-- [x] Bounded filesystem backup and restore into a new destination (no DB backup yet)\n- [ ] Database backup/migration workflow, monitoring and centralized audit history
+- [x] Bounded filesystem backup and restore into a new destination (no DB backup yet)
+- [ ] Database backup/migration workflow, monitoring and centralized audit history
 - [ ] DirectAdmin adapter only where official interfaces are verified
 
 ## Phase 5 — release hardening
