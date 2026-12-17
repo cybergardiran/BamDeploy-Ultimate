@@ -136,3 +136,20 @@ def test_host_executor_requires_allowlist(tmp_path):
         execute_host_staging(
             manifest, allowed_site_roots=(), public_key=public_key, signature=signature,
         )
+
+
+
+def test_host_executor_preflights_audit_directory_before_site_mutation(tmp_path):
+    if os.geteuid() == 0:
+        pytest.skip("CI host executor test requires non-root account")
+    allowed, target, _archive, manifest, public_key, signature = _fixture(tmp_path)
+    outside = tmp_path / "outside-audit"
+    outside.mkdir()
+    (target / ".bamdeploy").symlink_to(outside, target_is_directory=True)
+    with pytest.raises(HostExecutionError, match="Audit directory"):
+        execute_host_staging(
+            manifest, allowed_site_roots=(allowed,), public_key=public_key, signature=signature,
+            apply=True, approve_mutations=True,
+        )
+    assert not (target / "releases").exists()
+    assert not list(outside.iterdir())
