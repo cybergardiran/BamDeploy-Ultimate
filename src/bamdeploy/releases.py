@@ -13,8 +13,8 @@ from pathlib import Path
 from zipfile import BadZipFile
 
 from bamdeploy.archive import UnsafeArchiveError, extract_zip_bounded
-from bamdeploy.integrity import IntegrityError, create_manifest, verify_manifest
 from bamdeploy.health import HealthCheckError, check_http_health
+from bamdeploy.integrity import IntegrityError, create_manifest, verify_manifest
 
 _RELEASE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 _PROTECTED = {Path("/etc"), Path("/usr"), Path("/var"), Path("/home"), Path("/root")}
