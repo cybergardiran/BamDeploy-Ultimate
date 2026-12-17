@@ -1,5 +1,3 @@
-from pathlib import Path
-
 from bamdeploy.host_preflight import inspect_ubuntu_host
 
 
