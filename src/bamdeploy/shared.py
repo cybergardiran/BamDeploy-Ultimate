@@ -14,8 +14,9 @@ from bamdeploy.releases import ReleaseError, _release_id, _site_root, _validate_
 def _relative_shared_path(value: str) -> PurePosixPath:
     if not value or "\\" in value or "\x00" in value or ":" in value:
         raise ReleaseError(f"Invalid shared path: {value!r}")
+    raw_parts = value.split("/")
     path = PurePosixPath(value)
-    if path.is_absolute() or any(part in {"", ".", ".."} for part in path.parts):
+    if path.is_absolute() or any(part in {"", ".", ".."} for part in raw_parts):
         raise ReleaseError(f"Shared path must be a normalized relative path: {value!r}")
     return path
 
