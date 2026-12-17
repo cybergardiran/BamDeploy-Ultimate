@@ -55,8 +55,6 @@ def test_host_executor_dry_run_changes_nothing(tmp_path):
 
 
 def test_host_executor_apply_requires_explicit_approval(tmp_path):
-    if os.geteuid() == 0:
-        pytest.skip("CI host executor test requires non-root account")
     allowed, _target, _archive, manifest, public_key, signature = _fixture(tmp_path)
     with pytest.raises(HostExecutionError, match="approve-mutations"):
         execute_host_staging(
