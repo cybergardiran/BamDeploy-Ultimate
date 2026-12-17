@@ -15,8 +15,8 @@ from bamdeploy.database import (
     verify_postgresql_backup,
 )
 from bamdeploy.deployment import DeploymentPlanError, create_deployment_plan
-from bamdeploy.executor import SandboxExecutionError, execute_sandbox_manifest
 from bamdeploy.execution_policy import ExecutionPolicyError, validate_review_manifest
+from bamdeploy.executor import SandboxExecutionError, execute_sandbox_manifest
 from bamdeploy.operations import create_execution_manifest
 from bamdeploy.releases import (
     ReleaseError,
