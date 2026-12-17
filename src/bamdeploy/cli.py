@@ -16,6 +16,7 @@ from bamdeploy.database import (
 )
 from bamdeploy.deployment import DeploymentPlanError, create_deployment_plan
 from bamdeploy.executor import SandboxExecutionError, execute_sandbox_manifest
+from bamdeploy.execution_policy import ExecutionPolicyError, validate_review_manifest
 from bamdeploy.operations import create_execution_manifest
 from bamdeploy.releases import (
     ReleaseError,
@@ -68,6 +69,9 @@ def main() -> int:
     execution_plan.add_argument("--release-id", required=True)
     execution_plan.add_argument("--archive", required=True)
     execution_plan.add_argument("--json", dest="output")
+    validate_manifest = sub.add_parser("validate-manifest", help="Validate a review-only manifest without executing it")
+    validate_manifest.add_argument("manifest", help="JSON file produced by execution-plan")
+    validate_manifest.add_argument("--allowed-site-root", action="append", help="Approved site root; repeat to allow multiple roots")
     sandbox_exec = sub.add_parser("sandbox-execute", help="Dry-run or apply the supported staging subset inside an existing sandbox")
     sandbox_exec.add_argument("manifest", help="JSON file produced by execution-plan")
     sandbox_exec.add_argument("--sandbox-root", required=True, help="Existing isolated directory; archive must be inside it")
@@ -219,7 +223,13 @@ def main() -> int:
         return 0
 
     try:
-        if args.command == "sandbox-execute":
+        if args.command == "validate-manifest":
+            manifest_path = Path(args.manifest)
+            if manifest_path.is_symlink() or not manifest_path.is_file():
+                raise ExecutionPolicyError("Manifest must be an existing regular, non-symlink file.")
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            write_report(validate_review_manifest(manifest, allowed_site_roots=tuple(args.allowed_site_root) if args.allowed_site_root else None), None)
+        elif args.command == "sandbox-execute":
             manifest_path = Path(args.manifest)
             if manifest_path.is_symlink() or not manifest_path.is_file():
                 raise SandboxExecutionError("Manifest must be an existing regular, non-symlink file.")
@@ -267,7 +277,7 @@ def main() -> int:
             write_report(create_deployment_plan(args.source, args.target, args.release_id), args.output)
         else:
             write_report(inspect_zip(args.path), args.output)
-    except (OSError, ValueError, UnsafeArchiveError, DeploymentPlanError, ReleaseError, SandboxExecutionError, SignatureError, json.JSONDecodeError) as exc:
+    except (OSError, ValueError, UnsafeArchiveError, DeploymentPlanError, ReleaseError, SandboxExecutionError, ExecutionPolicyError, SignatureError, json.JSONDecodeError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
     return 0
