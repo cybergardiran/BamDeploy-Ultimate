@@ -28,9 +28,10 @@ def test_rendered_nginx_config_passes_real_nginx_parser(tmp_path, mode, options)
     config = tmp_path / "nginx.conf"
     config.write_text(
         "worker_processes 1;\n"
+        f"error_log {tmp_path / 'error.log'};\n"
         f"pid {tmp_path / 'nginx.pid'};\n"
         "events { worker_connections 64; }\n"
-        f"http {{\n{rendered}\n}}\n",
+        f"http {{ access_log off;\n{rendered}\n}}\n",
         encoding="utf-8",
     )
     result = subprocess.run(
