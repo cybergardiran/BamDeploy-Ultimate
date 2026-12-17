@@ -1,4 +1,4 @@
-"""Filesystem primitives for immutable release directories and atomic activation.
+"""Filesystem primitives for release directories and atomic activation.
 
 These functions operate only inside an explicitly supplied site root. They never
 remove releases, execute project commands, or modify databases/services.
