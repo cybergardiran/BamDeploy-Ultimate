@@ -7,6 +7,7 @@ import pytest
 
 from bamdeploy.executor import SandboxExecutionError, execute_sandbox_manifest
 from bamdeploy.operations import create_execution_manifest
+from bamdeploy.signing import generate_ed25519_keypair, sign_archive
 
 
 def _fixture(tmp_path):
@@ -88,3 +89,49 @@ def test_apply_requires_valid_actor(tmp_path):
 
     with pytest.raises(SandboxExecutionError, match="Actor"):
         execute_sandbox_manifest(manifest, sandbox, apply=True, actor="bad\nactor")
+
+
+
+def test_required_signature_blocks_unsigned_sandbox_staging(tmp_path):
+    sandbox, manifest = _fixture(tmp_path)
+
+    with pytest.raises(SandboxExecutionError, match="required"):
+        execute_sandbox_manifest(manifest, sandbox, apply=True, require_signature=True)
+
+    assert not (sandbox / "site").exists()
+
+
+def test_valid_signature_is_verified_before_sandbox_staging(tmp_path):
+    sandbox, manifest = _fixture(tmp_path)
+    private_key = tmp_path / "private.pem"
+    public_key = tmp_path / "public.pem"
+    signature = tmp_path / "site.zip.sig"
+    generate_ed25519_keypair(private_key, public_key)
+    sign_archive(sandbox / "site.zip", private_key, signature)
+
+    result = execute_sandbox_manifest(
+        manifest, sandbox, apply=True, public_key=public_key,
+        signature=signature, require_signature=True,
+    )
+
+    assert result["signature"]["valid"] is True
+    assert result["applied"] is True
+
+
+def test_tampered_archive_fails_signature_before_mutation(tmp_path):
+    sandbox, manifest = _fixture(tmp_path)
+    private_key = tmp_path / "private.pem"
+    public_key = tmp_path / "public.pem"
+    signature = tmp_path / "site.zip.sig"
+    generate_ed25519_keypair(private_key, public_key)
+    sign_archive(sandbox / "site.zip", private_key, signature)
+    with zipfile.ZipFile(sandbox / "site.zip", "a") as bundle:
+        bundle.writestr("tampered.txt", "changed")
+
+    with pytest.raises(SandboxExecutionError, match="signature"):
+        execute_sandbox_manifest(
+            manifest, sandbox, apply=True, public_key=public_key,
+            signature=signature, require_signature=True,
+        )
+
+    assert not (sandbox / "site").exists()
