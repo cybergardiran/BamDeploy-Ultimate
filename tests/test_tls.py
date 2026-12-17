@@ -1,9 +1,7 @@
 from __future__ import annotations
 
-import socket
 import ssl
-from datetime import datetime, timedelta, timezone
-from types import SimpleNamespace
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -31,7 +29,7 @@ class FakeConnection:
 
 
 def _certificate(days: int):
-    expiry = datetime.now(timezone.utc) + timedelta(days=days)
+    expiry = datetime.now(UTC) + timedelta(days=days)
     return {
         "notAfter": expiry.strftime("%b %d %H:%M:%S %Y GMT"),
         "notBefore": "Jan 01 00:00:00 2026 GMT",
