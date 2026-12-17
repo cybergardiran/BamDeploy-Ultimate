@@ -9,12 +9,13 @@ Safety-first Linux project inspection and controlled release-staging primitives.
 - Interactive Textual terminal inspector.
 - ZIP safety inspection and bounded extraction into a new inactive release.
 - JSON reports, unit tests and GitHub Actions CI.
+- Read-only host capability doctor for systemd, Nginx, Apache and PHP-FPM binary/version presence.
 - Release/shared layout, atomic activation and guarded manual rollback primitives.
 - Explicit shared-file and shared-directory symlinks for staged releases; no automatic copying or deletion.
 - SHA-256 source-archive and per-file manifests, with a verifier that detects missing, extra, modified files and unsafe symlinks.
 - HTTP health-guarded activation: verifies the staged release, requires a prior active release, checks an explicit endpoint, and automatically rolls back on unhealthy responses.
 
-**Not implemented:** end-to-end production server orchestration, privileged server changes, database migration workflow, DNS/TLS automation, service-aware production health orchestration and service adapters, backup/restore and DirectAdmin integration. Do not use this milestone to deploy production workloads.
+**Not implemented:** end-to-end production server orchestration, privileged server changes, database migration workflow, DNS/TLS automation, service-aware production health orchestration and service adapters, backup/restore and DirectAdmin integration. The host doctor only checks binary presence/version; it does not validate server configuration, service state or Ubuntu compatibility. Do not use this milestone to deploy production workloads.
 
 ## Requirements
 
@@ -33,7 +34,7 @@ ruff check .
 ## CLI
 
 ```bash
-bamdeploy scan /path/to/project
+bamdeploy doctor  # read-only host capability report\nbamdeploy scan /path/to/project
 bamdeploy runtime /path/to/project
 bamdeploy inspect-zip /path/to/archive.zip
 bamdeploy plan /path/to/project /var/www/example.com --release-id build-001
