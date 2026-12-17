@@ -34,7 +34,7 @@ def _connection_parts(host: str, port: int, username: str, database: str) -> lis
     for value, label in ((username, "username"), (database, "database")):
         if not value or len(value) > 128 or "\x00" in value:
             raise DatabaseBackupError(f"Invalid PostgreSQL {label}.")
-    return ["--host", host, "--port", str(port), "--username", username, "--dbname", database]
+    return [f"--host={host}", f"--port={port}", f"--username={username}", f"--dbname={database}"]
 
 
 def backup_postgresql(
