@@ -29,8 +29,7 @@
 - [x] Nginx static/proxy/PHP-FPM config renderer (review-only; no file writes or reload)
 - [x] Nginx static/proxy generated-config parser integration test using `nginx -t` (CI; does not install or reload production config)
 - [ ] Nginx install/validation/reload adapter behind capability checks
-- [ ] systemd adapter behind capability checks
-
+- [x] Hardened systemd service unit renderer (review-only; no unit writes, enable or restart)\n- [ ] systemd install/validation/reload adapter behind capability checks\n
 ## Phase 4 — data, domains and operations
 - [x] PostgreSQL custom-format backup and read-only archive listing verification (no restore or migration)
 - [ ] Database inventory, tested restore and backup-first migration workflow
