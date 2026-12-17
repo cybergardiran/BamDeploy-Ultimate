@@ -26,7 +26,9 @@
 - [x] HTTP health check and guarded automatic rollback primitive (CI passed on Python 3.11–3.13; no service restart)
 - [ ] Service-aware health checks, readiness windows and failure-injection tests
 - [x] Read-only systemd, Nginx, Apache and PHP-FPM binary/version capability probe (CI-tested; no service/config mutation)
-- [ ] systemd and web-server adapters behind capability checks
+- [x] Nginx static/proxy/PHP-FPM config renderer (review-only; no file writes or reload)
+- [ ] Nginx install/validation/reload adapter behind capability checks
+- [ ] systemd adapter behind capability checks
 
 ## Phase 4 — data, domains and operations
 - [x] PostgreSQL custom-format backup and read-only archive listing verification (no restore or migration)
