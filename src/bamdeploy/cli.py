@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 from bamdeploy.archive import UnsafeArchiveError, inspect_zip
+from bamdeploy.backup import BackupError, create_filesystem_backup, restore_filesystem_backup
 from bamdeploy.capabilities import probe_host_capabilities
 from bamdeploy.deployment import DeploymentPlanError, create_deployment_plan
 from bamdeploy.executor import SandboxExecutionError, execute_sandbox_manifest
@@ -102,6 +103,12 @@ def main() -> int:
     verify_sig.add_argument("archive")
     verify_sig.add_argument("--public-key", required=True)
     verify_sig.add_argument("--signature", required=True)
+    backup = sub.add_parser("backup-files", help="Create a verified bounded ZIP backup of a filesystem tree (no databases)")
+    backup.add_argument("source")
+    backup.add_argument("destination")
+    restore = sub.add_parser("restore-files", help="Restore a verified ZIP backup into a new destination; never overwrites")
+    restore.add_argument("backup")
+    restore.add_argument("destination")
     sub.add_parser("doctor", help="Read-only host capability report; no service or config changes")
     sub.add_parser("tui", help="Launch the interactive terminal inspector")
     archive = sub.add_parser("inspect-zip", help="Inspect ZIP without extracting")
@@ -119,6 +126,22 @@ def main() -> int:
                 result = verify_archive_signature(args.archive, args.public_key, args.signature)
             write_report(result, None)
         except (SignatureError, OSError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
+        return 0
+
+    if args.command == "backup-files":
+        try:
+            write_report(create_filesystem_backup(args.source, args.destination), None)
+        except (BackupError, OSError, ValueError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
+        return 0
+
+    if args.command == "restore-files":
+        try:
+            write_report(restore_filesystem_backup(args.backup, args.destination), None)
+        except (BackupError, OSError, ValueError) as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
             return 2
         return 0
