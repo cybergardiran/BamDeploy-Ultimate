@@ -37,6 +37,8 @@ ruff check .
 ```bash
 bamdeploy backup-postgresql /secure/backups/app.dump --host 127.0.0.1 --username bamdeploy_backup --database appdb
 bamdeploy verify-postgresql-backup /secure/backups/app.dump
+# Only to a brand-new database; explicit approval is mandatory:
+bamdeploy restore-postgresql /secure/backups/app.dump --host 127.0.0.1 --username bamdeploy_restore --database appdb_restore --confirm-new-database
 bamdeploy backup-files /path/to/data /secure/backups/data.zip
 bamdeploy restore-files /secure/backups/data.zip /path/to/new-restore
 bamdeploy doctor  # read-only host capability report
