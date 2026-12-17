@@ -11,6 +11,7 @@ Safety-first Linux project inspection and controlled release-staging primitives.
 - JSON reports, unit tests and GitHub Actions CI.
 - Release/shared layout, atomic activation and guarded manual rollback primitives.
 - Explicit shared-file and shared-directory symlinks for staged releases; no automatic copying or deletion.
+- SHA-256 source-archive and per-file manifests, with a verifier that detects missing, extra, modified files and unsafe symlinks.
 
 **Not implemented:** end-to-end production server orchestration, privileged server changes, database migration workflow, DNS/TLS automation, health-check-driven automatic rollback, backup/restore and DirectAdmin integration. Do not use this milestone to deploy production workloads.
 
@@ -37,6 +38,7 @@ bamdeploy inspect-zip /path/to/archive.zip
 bamdeploy plan /path/to/project /var/www/example.com --release-id build-001
 bamdeploy release-init /var/www/example.com
 bamdeploy release-stage /var/www/example.com /path/to/site.zip --release-id build-002
+bamdeploy release-verify /var/www/example.com build-002
 # After intentionally preparing persistent data under shared/:
 bamdeploy release-link-shared /var/www/example.com build-002 --path .env --path storage --path public/uploads
 bamdeploy release-activate /var/www/example.com build-002
@@ -44,6 +46,6 @@ bamdeploy release-rollback /var/www/example.com --expected-current build-002 --p
 bamdeploy tui
 ```
 
-Scanning reads metadata only. It does not execute project code, invoke package managers or install runtimes. ZIP inspection is read-only. release-stage extracts only validated regular files into a brand-new inactive release; it never activates it or executes project code. release-link-shared creates links only for explicitly named paths that already exist under shared/; it refuses existing release paths and symlink components, and never copies, moves or deletes persistent data. Populate shared/ deliberately before linking, and verify application-specific storage paths before activation. Runtime constraints are reported as declarations, not verified installed versions.
+Scanning reads metadata only. It does not execute project code, invoke package managers or install runtimes. ZIP inspection is read-only. release-stage extracts only validated regular files into a brand-new inactive release and writes a SHA-256 manifest for the source ZIP and extracted files; it never activates the release or executes project code. release-verify detects file drift and permits only symlinks resolving inside shared/. The manifest is stored with the release, so it is not a publisher signature and cannot authenticate a maliciously replaced manifest. release-link-shared creates links only for explicitly named paths that already exist under shared/; it refuses existing release paths and symlink components, and never copies, moves or deletes persistent data. Populate shared/ deliberately before linking, and verify application-specific storage paths before activation. Runtime constraints are reported as declarations, not verified installed versions.
 
 See [Architecture](docs/ARCHITECTURE.md), [Security](docs/SECURITY.md), and [Roadmap](docs/ROADMAP.md).
