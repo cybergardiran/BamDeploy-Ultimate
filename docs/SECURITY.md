@@ -18,6 +18,12 @@
 - The executor can verify a detached Ed25519 signature before staging; `--require-signature` makes a trusted public key and signature mandatory. The public key must be pinned/distributed out-of-band.
 - This is not a privilege-separated or production deployment executor. Do not point it at a live site.
 
+## Nginx configuration planning boundary
+
+- `nginx-config` renders static, loopback reverse-proxy or PHP-FPM server blocks as data only.
+- Hostnames, document roots, proxy destinations, PHP-FPM sockets and optional Let's Encrypt paths are validated against narrow allowlists.
+- The command never writes under `/etc/nginx`, enables a site, invokes `nginx -t`, changes firewall rules or reloads a service. Operators must review the output and validate it in a controlled environment before any manual installation.
+
 ## Requirements for future privileged execution
 
 1. Dry-run plan showing exact target paths and operations.
