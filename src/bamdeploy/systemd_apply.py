@@ -148,7 +148,7 @@ def apply_systemd_unit(
             0o644,
         )
         try:
-            with os.fdopen(fd, "w", encoding="utf-8", newline="\\n", closefd=False) as stream:
+            with os.fdopen(fd, "w", encoding="utf-8", newline="\n", closefd=False) as stream:
                 stream.write(rendered["config"])
                 stream.flush()
                 os.fsync(stream.fileno())
