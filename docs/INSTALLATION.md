@@ -39,6 +39,31 @@ bamdeploy doctor
 
 This reports host OS/Python metadata and presence/version of selected service-manager and web-server binaries. It does not verify configuration syntax, virtual-host routing, PHP-FPM pool health, service status or TLS.
 
+## Constrained host staging (experimental)
+
+The host-stage command is a limited staging milestone, not a turnkey deployer. Run it only as a dedicated unprivileged deployment account. It refuses root, requires an existing target directory owned by that account, checks the target against an explicit site-root allowlist and requires an Ed25519 signature whose public key was trusted out-of-band.
+
+The first invocation is a dry-run:
+
+```bash
+bamdeploy host-stage ./manifest.json \
+  --allowed-site-root /var/www/sites \
+  --public-key /etc/bamdeploy/trusted-release.pub \
+  --signature ./site.zip.sig
+```
+
+Only after reviewing the plan, archive, target ownership and backup status may an operator explicitly approve inactive staging:
+
+```bash
+bamdeploy host-stage ./manifest.json \
+  --allowed-site-root /var/www/sites \
+  --public-key /etc/bamdeploy/trusted-release.pub \
+  --signature ./site.zip.sig \
+  --apply --approve-mutations
+```
+
+This command initializes the release layout, stages an inactive release and verifies its SHA-256 manifest. It does not activate the release, configure Nginx/systemd, restart services, run build scripts or access a database. Do not use it as a production deployment workflow yet.
+
 ## Important deployment warning
 
 Do not run release commands against a live site until the target layout, ownership, permissions, shared paths, backup/restore process and health endpoint have been reviewed. The `nginx-config` command can render a review-only static, reverse-proxy or PHP-FPM server block; it does not install or validate the config, write to `/etc/nginx`, or reload Nginx. The current tool does not configure Apache, restart systemd services, migrate databases, provision DNS/TLS or integrate DirectAdmin. Preserve databases and uploads; never treat an application update as permission to recreate a database.
