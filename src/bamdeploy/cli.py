@@ -90,6 +90,9 @@ def main() -> int:
     host_exec.add_argument("--signature", required=True, help="Detached signature for the ZIP artifact")
     host_exec.add_argument("--apply", action="store_true", help="Actually initialize, stage and verify")
     host_exec.add_argument("--approve-mutations", action="store_true", help="Explicitly approve filesystem mutations when using --apply")
+    host_exec.add_argument("--activate", action="store_true", help="Activate only after staging and verification, with automatic rollback on failed health check")
+    host_exec.add_argument("--health-url", help="Explicit HTTP(S) readiness endpoint; required with --activate")
+    host_exec.add_argument("--health-timeout", type=float, default=5.0)
     host_exec.add_argument("--actor", default="local-operator")
     init_release = sub.add_parser("release-init", help="Create releases/shared directories without deleting data")
     init_release.add_argument("site_root")
@@ -285,7 +288,9 @@ def main() -> int:
             write_report(execute_host_staging(
                 manifest, allowed_site_roots=tuple(args.allowed_site_root),
                 public_key=args.public_key, signature=args.signature,
-                apply=args.apply, approve_mutations=args.approve_mutations, actor=args.actor,
+                apply=args.apply, approve_mutations=args.approve_mutations,
+                activate=args.activate, health_url=args.health_url,
+                health_timeout=args.health_timeout, actor=args.actor,
             ), None)
         elif args.command == "validate-manifest":
             manifest_path = Path(args.manifest)
