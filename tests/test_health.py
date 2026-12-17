@@ -69,3 +69,28 @@ def test_health_guarded_activation_requires_previous_release(tmp_path):
     with pytest.raises(ReleaseError, match="existing active release"):
         activate_with_healthcheck(root, "first", "https://example.test/health")
     assert not (root / "current").exists()
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "ftp://example.test/health",
+        "https:///health",
+        "https://user:pass@example.test/health",
+        "https://example.test/health#fragment",
+        "https://example.test:99999/health",
+    ],
+)
+def test_rejects_invalid_health_urls(url):
+    from bamdeploy.health import HealthCheckError, check_http_health
+
+    with pytest.raises(HealthCheckError):
+        check_http_health(url)
+
+
+@pytest.mark.parametrize("timeout", [0, -1, 31, True])
+def test_rejects_unsafe_timeout_values(timeout):
+    from bamdeploy.health import HealthCheckError, check_http_health
+
+    with pytest.raises(HealthCheckError):
+        check_http_health("https://example.test/health", timeout=timeout)
