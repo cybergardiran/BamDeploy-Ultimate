@@ -1,7 +1,14 @@
 import zipfile
 from pathlib import Path
 
-from bamdeploy.releases import initialize_release_layout, stage_release_from_zip, verify_release
+import pytest
+
+from bamdeploy.releases import (
+    ReleaseError,
+    initialize_release_layout,
+    stage_release_from_zip,
+    verify_release,
+)
 
 
 def make_site(tmp_path: Path) -> tuple[Path, Path]:
@@ -48,9 +55,6 @@ def test_verification_rejects_unexpected_symlink(tmp_path):
     outside = tmp_path / "outside.txt"
     outside.write_text("outside")
     (root / "releases/build-001/evil-link").symlink_to(outside)
-    import pytest
-    from bamdeploy.releases import ReleaseError
-
     with pytest.raises(ReleaseError, match="unsafe symlink"):
         verify_release(root, "build-001")
 
@@ -68,8 +72,5 @@ def test_verification_rejects_invalid_manifest(tmp_path):
     root, _ = make_site(tmp_path)
     manifest = root / "releases/build-001/.bamdeploy-manifest.json"
     manifest.write_text("{broken")
-    from bamdeploy.releases import ReleaseError
-    import pytest
-
     with pytest.raises(ReleaseError, match="verification failed"):
         verify_release(root, "build-001")
