@@ -10,7 +10,11 @@ from bamdeploy.archive import UnsafeArchiveError, inspect_zip
 from bamdeploy.backup import BackupError, create_filesystem_backup, restore_filesystem_backup
 from bamdeploy.capabilities import probe_host_capabilities
 from bamdeploy.deployment import DeploymentPlanError, create_deployment_plan
-from bamdeploy.database import DatabaseBackupError, backup_postgresql, verify_postgresql_backup
+from bamdeploy.database import (
+    DatabaseBackupError,
+    backup_postgresql,
+    verify_postgresql_backup,
+)
 from bamdeploy.executor import SandboxExecutionError, execute_sandbox_manifest
 from bamdeploy.operations import create_execution_manifest
 from bamdeploy.releases import (
