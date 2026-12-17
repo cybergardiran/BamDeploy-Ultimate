@@ -11,6 +11,9 @@ import pytest
 from bamdeploy.host_executor import HostExecutionError, execute_host_staging
 from bamdeploy.operations import create_execution_manifest
 from bamdeploy.signing import generate_ed25519_keypair, sign_archive
+from bamdeploy.releases import activate_release, initialize_release_layout, stage_release_from_zip
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
 
 
 pytestmark = pytest.mark.skipif(
@@ -40,8 +43,6 @@ def _fixture(tmp_path):
 
 
 def test_host_executor_dry_run_changes_nothing(tmp_path):
-    if os.geteuid() == 0:
-        pytest.skip("CI host executor test requires non-root account")
     allowed, target, _archive, manifest, public_key, signature = _fixture(tmp_path)
     result = execute_host_staging(
         manifest, allowed_site_roots=(allowed,), public_key=public_key, signature=signature,
@@ -84,13 +85,14 @@ def test_host_executor_stages_and_verifies_signed_release(tmp_path):
     assert all("secret" not in json.dumps(record).lower() for record in records)
 
 
-def test_host_executor_refuses_root(tmp_path, monkeypatch):
+def test_host_executor_accepts_root_execution_mode(tmp_path, monkeypatch):
     allowed, _target, _archive, manifest, public_key, signature = _fixture(tmp_path)
     monkeypatch.setattr("bamdeploy.host_executor.os.geteuid", lambda: 0)
-    with pytest.raises(HostExecutionError, match="root"):
-        execute_host_staging(
-            manifest, allowed_site_roots=(allowed,), public_key=public_key, signature=signature,
-        )
+    result = execute_host_staging(
+        manifest, allowed_site_roots=(allowed,), public_key=public_key, signature=signature,
+    )
+    assert result["mode"] == "host-dry-run"
+    assert result["effective_uid"] == 0
 
 
 def test_host_executor_refuses_target_outside_allowlist(tmp_path):
@@ -155,3 +157,38 @@ def test_host_executor_preflights_audit_directory_before_site_mutation(tmp_path)
         )
     assert not (target / "releases").exists()
     assert not list(outside.iterdir())
+
+
+@pytest.mark.parametrize(("status", "rolled_back"), [(200, False), (503, True)])
+def test_host_executor_health_guarded_activation_and_rollback(tmp_path, status, rolled_back):
+    allowed, target, archive, manifest, public_key, signature = _fixture(tmp_path)
+    initialize_release_layout(target)
+    stage_release_from_zip(target, archive, "host-r0")
+    activate_release(target, "host-r0")
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(status)
+            self.end_headers()
+
+        def log_message(self, *_args):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    thread = Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        result = execute_host_staging(
+            manifest, allowed_site_roots=(allowed,), public_key=public_key,
+            signature=signature, apply=True, approve_mutations=True,
+            activate=True, health_url=f"http://127.0.0.1:{server.server_port}/health",
+        )
+    finally:
+        server.shutdown()
+        thread.join(timeout=2)
+        server.server_close()
+
+    assert result["results"][-1]["result"]["rolled_back"] is rolled_back
+    active = (target / "current").resolve().name
+    assert active == ("host-r0" if rolled_back else "host-r1")
+    assert result["services_restarted"] is False
