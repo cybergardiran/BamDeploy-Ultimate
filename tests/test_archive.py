@@ -1,5 +1,7 @@
 import zipfile
+
 import pytest
+
 from bamdeploy.archive import UnsafeArchiveError, inspect_zip
 
 
