@@ -30,6 +30,7 @@ from bamdeploy.releases import (
 from bamdeploy.runtime import inspect_runtime
 from bamdeploy.scanner import scan_project
 from bamdeploy.shared import link_shared_paths
+from bamdeploy.systemd import SystemdUnitError, render_systemd_unit
 from bamdeploy.signing import (
     SignatureError,
     generate_ed25519_keypair,
@@ -135,6 +136,15 @@ def main() -> int:
     restore = sub.add_parser("restore-files", help="Restore a verified ZIP backup into a new destination; never overwrites")
     restore.add_argument("backup")
     restore.add_argument("destination")
+    systemd_unit = sub.add_parser("systemd-unit", help="Render a hardened review-only systemd service unit; does not install or start")
+    systemd_unit.add_argument("unit_name")
+    systemd_unit.add_argument("--user", required=True)
+    systemd_unit.add_argument("--group", required=True)
+    systemd_unit.add_argument("--working-directory", required=True)
+    systemd_unit.add_argument("--executable", required=True)
+    systemd_unit.add_argument("--arg", action="append", default=[])
+    systemd_unit.add_argument("--read-write-path", action="append", default=[])
+    systemd_unit.add_argument("--environment-file")
     nginx = sub.add_parser("nginx-config", help="Render a review-only Nginx site config; does not write or reload")
     nginx.add_argument("domain")
     nginx.add_argument("document_root")
@@ -195,6 +205,19 @@ def main() -> int:
         try:
             write_report(restore_filesystem_backup(args.backup, args.destination), None)
         except (BackupError, OSError, ValueError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
+        return 0
+
+    if args.command == "systemd-unit":
+        try:
+            write_report(render_systemd_unit(
+                args.unit_name, user=args.user, group=args.group,
+                working_directory=args.working_directory, executable=args.executable,
+                arguments=args.arg, read_write_paths=args.read_write_path,
+                environment_file=args.environment_file,
+            ), None)
+        except (SystemdUnitError, OSError) as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
             return 2
         return 0
