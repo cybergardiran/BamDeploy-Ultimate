@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 from bamdeploy.archive import UnsafeArchiveError, inspect_zip
+from bamdeploy.runtime import inspect_runtime
 from bamdeploy.scanner import scan_project
 
 
@@ -22,9 +23,13 @@ def write_report(data: dict, output: str | None) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(prog="bamdeploy", description="Safety-first project inspection")
     sub = parser.add_subparsers(dest="command", required=True)
-    scan = sub.add_parser("scan", help="Read-only project stack scan")
-    scan.add_argument("path")
-    scan.add_argument("--json", dest="output")
+    for name, help_text in [
+        ("scan", "Read-only project stack scan"),
+        ("runtime", "Inspect declared runtime constraints without executing commands"),
+    ]:
+        command = sub.add_parser(name, help=help_text)
+        command.add_argument("path")
+        command.add_argument("--json", dest="output")
     archive = sub.add_parser("inspect-zip", help="Inspect ZIP without extracting")
     archive.add_argument("path")
     archive.add_argument("--json", dest="output")
@@ -33,6 +38,8 @@ def main() -> int:
     try:
         if args.command == "scan":
             write_report(scan_project(args.path), args.output)
+        elif args.command == "runtime":
+            write_report(inspect_runtime(args.path), args.output)
         else:
             write_report(inspect_zip(args.path), args.output)
     except (OSError, ValueError, UnsafeArchiveError) as exc:
