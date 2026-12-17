@@ -21,9 +21,9 @@
 - [x] SHA-256 source and per-file manifests with drift verification (CI passed on Python 3.11–3.13)
 - [ ] Immutable release content policy and externally trusted artifact signatures
 - [x] Explicit shared file/directory linking into staged releases (existing shared data only; no copy or delete)
-- [x] HTTP health check and guarded automatic rollback primitive (CI pending; no service restart)
+- [x] HTTP health check and guarded automatic rollback primitive (CI passed on Python 3.11–3.13; no service restart)
 - [ ] Service-aware health checks, readiness windows and failure-injection tests
-- [ ] systemd and web-server adapters behind capability checks
+- [x] Read-only systemd, Nginx, Apache and PHP-FPM binary/version capability probe (CI-tested; no service/config mutation)\n- [ ] systemd and web-server adapters behind capability checks
 
 ## Phase 4 — data, domains and operations
 - [ ] Database inventory and backup-first migration workflow
