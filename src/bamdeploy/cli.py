@@ -20,6 +20,7 @@ from bamdeploy.deployment import DeploymentPlanError, create_deployment_plan
 from bamdeploy.execution_policy import ExecutionPolicyError, validate_review_manifest
 from bamdeploy.executor import SandboxExecutionError, execute_sandbox_manifest
 from bamdeploy.host_executor import HostExecutionError, execute_host_staging
+from bamdeploy.immutability import seal_release
 from bamdeploy.nginx_apply import NginxApplyError, apply_nginx_site
 from bamdeploy.operations import create_execution_manifest
 from bamdeploy.releases import (
@@ -123,6 +124,9 @@ def main() -> int:
     verify = sub.add_parser("release-verify", help="Verify staged release files against SHA-256 manifest")
     verify.add_argument("site_root")
     verify.add_argument("release_id")
+    seal = sub.add_parser("release-seal", help="Remove write bits from a verified release; shared data is not changed")
+    seal.add_argument("site_root")
+    seal.add_argument("release_id")
     shared = sub.add_parser("release-link-shared", help="Link explicit existing shared paths into a staged release")
     shared.add_argument("site_root")
     shared.add_argument("release_id")
@@ -440,6 +444,8 @@ def main() -> int:
             write_report(report, None)
             if not report["valid"]:
                 return 1
+        elif args.command == "release-seal":
+            write_report(seal_release(args.site_root, args.release_id), None)
         elif args.command == "release-activate":
             write_report(activate_release(args.site_root, args.release_id), None)
         elif args.command == "release-health-activate":
