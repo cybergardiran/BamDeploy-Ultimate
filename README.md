@@ -47,7 +47,7 @@ bamdeploy runtime /path/to/project
 bamdeploy inspect-zip /path/to/archive.zip
 bamdeploy plan /path/to/project /var/www/example.com --release-id build-001
 bamdeploy release-init /var/www/example.com
-bamdeploy release-stage /var/www/example.com /path/to/site.zip --release-id build-002
+bamdeploy release-stage /var/www/example.com /path/to/site.zip --release-id build-002 --public-key ./signing/public.pem --signature ./site.zip.sig --require-signature
 bamdeploy release-verify /var/www/example.com build-002
 # After intentionally preparing persistent data under shared/:
 bamdeploy release-link-shared /var/www/example.com build-002 --path .env --path storage --path public/uploads
