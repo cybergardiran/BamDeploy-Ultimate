@@ -18,8 +18,8 @@ def create_build_plan(path: str | Path) -> dict[str, Any]:
         try:
             package = json.loads(package_path.read_text(encoding="utf-8"))
             if not isinstance(package, dict):
-                raise ValueError
-        except (OSError, UnicodeDecodeError, json.JSONDecodeError, ValueError):
+                raise TypeError("package.json must contain a JSON object")
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError, TypeError):
             package = {}
             warnings.append("package.json is invalid; Node.js commands were not inferred.")
     if package_path.is_file() and package:
