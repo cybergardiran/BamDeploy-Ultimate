@@ -48,9 +48,11 @@ def test_verification_rejects_unexpected_symlink(tmp_path):
     outside = tmp_path / "outside.txt"
     outside.write_text("outside")
     (root / "releases/build-001/evil-link").symlink_to(outside)
-    report = verify_release(root, "build-001")
-    assert report["valid"] is False
-    assert "unsafe symlink" in report["error"].lower() if "error" in report else True
+    import pytest
+    from bamdeploy.releases import ReleaseError
+
+    with pytest.raises(ReleaseError, match="unsafe symlink"):
+        verify_release(root, "build-001")
 
 
 def test_verification_allows_explicit_shared_link(tmp_path):
