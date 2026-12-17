@@ -40,7 +40,7 @@ def test_health_guarded_activation_keeps_new_release_when_healthy(tmp_path, monk
 
 
 def test_health_guarded_activation_rolls_back_on_unhealthy_response(tmp_path, monkeypatch):
-    import bamdeploy.releases as releases
+    from bamdeploy import releases
 
     root = tmp_path / "sites" / "example.test"
     initialize_release_layout(root)
