@@ -21,3 +21,4 @@
 8. No credentials in source control, logs or command-line arguments.
 
 Report vulnerabilities privately through GitHub security reporting rather than publishing exploit details.
+\n## Artifact signing\n\nZIP artifacts can be signed with Ed25519 detached signatures. Private keys are created with restrictive permissions and signing refuses private-key files accessible to group or other users. Public-key trust distribution remains an operator responsibility; never trust a public key supplied alongside an untrusted artifact. Signature verification is currently an explicit CLI operation and is not yet a mandatory gate in release staging or sandbox execution.\n
