@@ -83,7 +83,7 @@ def main() -> int:
     sandbox_exec.add_argument("--public-key", help="Out-of-band trusted Ed25519 public key")
     sandbox_exec.add_argument("--signature", help="Detached signature for the staged ZIP")
     sandbox_exec.add_argument("--require-signature", action="store_true", help="Require a valid detached signature before staging")
-    host_exec = sub.add_parser("host-stage", help="Dry-run or stage a signed inactive release as an unprivileged site owner; never activates")
+    host_exec = sub.add_parser("host-stage", help="Dry-run or deploy a signed release; supports root with allowlist, approval and health-guarded activation")
     host_exec.add_argument("manifest", help="JSON file produced by execution-plan")
     host_exec.add_argument("--allowed-site-root", action="append", required=True, help="Pre-approved existing site root; repeat as needed")
     host_exec.add_argument("--public-key", required=True, help="Out-of-band trusted Ed25519 public key")
