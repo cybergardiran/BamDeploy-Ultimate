@@ -25,22 +25,24 @@ This matrix distinguishes metadata detection from operations actually implemente
 
 - Project scan and declared-runtime inspection: read-only.
 - ZIP inspection and bounded extraction: staging only; no project code execution.
-- Release layout and atomic current-pointer switch: implemented with unit tests.
-- SHA-256 manifest verification: detects drift, but does not authenticate publisher identity.
-- Explicit shared path linking: only pre-existing paths; no implicit copy or deletion.
-- HTTP health-gated activation: requires an existing rollback target; does not restart services.
-- Host doctor: binary/version presence only; does not validate config syntax or service health.
+- Release layout, atomic current-pointer switch, SHA-256 verification and explicit shared-path linking.
+- Detached Ed25519 artifact signing and verification; the public key must be trusted out-of-band.
+- HTTP health-gated activation with a verified previous release and automatic rollback on failed readiness.
+- Nginx static/proxy/PHP-FPM config rendering plus guarded root-only apply, `nginx -t`, backup and reload path.
+- systemd unit rendering plus guarded root-only apply, `systemd-analyze verify`, service start/restart and rollback attempts.
+- systemd-coordinated release activation with service readiness polling and separate release/service rollback reporting. Automated tests cover success and injected failure paths; real VPS validation remains pending.
+- PostgreSQL custom-format backup/restore and backup-first SQL migration; restore is restricted to a new database with explicit approval.
+- Local isolated checkout installer/updater and CI smoke test; it does not provision OS packages or host services.
+- Host doctor: binary/version presence only; it does not validate full server configuration or application health.
 
 ## Not supported for production automation yet
 
-- Build/install commands and framework-specific deployment recipes.
-- systemd unit creation/restart/enablement.
-- Nginx/Apache virtual-host generation, validation or reload.
-- PHP-FPM pool management and readiness checks.
-- Database discovery, backup, restore and migration orchestration.
-- DNS, ACME/TLS and DirectAdmin operations.
-- Multi-site orchestration, audit retention and monitoring.
-- Trusted artifact signatures and immutable release enforcement.
-- Full end-to-end VPS acceptance testing.
+- Framework-specific build/dependency installation recipes and application-specific runtime orchestration.
+- Apache virtual-host management and PHP-FPM pool lifecycle management.
+- DNS automation, ACME/Let's Encrypt issuance and renewal orchestration.
+- DirectAdmin integration.
+- Complete multi-site inventory, orchestration, per-site policy and centralized audit retention/monitoring.
+- Unattended production host provisioning and signed release publication/update pipeline.
+- Full end-to-end disposable VPS acceptance, failure injection and restore drills.
 
 A stack must not be described as production-deployable until its adapter has integration tests on the declared host range, backup/restore coverage, rollback tests and documented privilege boundaries.
