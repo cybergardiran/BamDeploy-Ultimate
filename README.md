@@ -35,7 +35,9 @@ ruff check .
 ## CLI
 
 ```bash
-bamdeploy backup-postgresql /secure/backups/app.dump --host 127.0.0.1 --username bamdeploy_backup --database appdb\nbamdeploy verify-postgresql-backup /secure/backups/app.dump\nbamdeploy backup-files /path/to/data /secure/backups/data.zip
+bamdeploy backup-postgresql /secure/backups/app.dump --host 127.0.0.1 --username bamdeploy_backup --database appdb
+bamdeploy verify-postgresql-backup /secure/backups/app.dump
+bamdeploy backup-files /path/to/data /secure/backups/data.zip
 bamdeploy restore-files /secure/backups/data.zip /path/to/new-restore
 bamdeploy doctor  # read-only host capability report
 bamdeploy keygen --private-key ./signing/private.pem --public-key ./signing/public.pem
