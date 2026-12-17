@@ -18,6 +18,17 @@
 - The executor can verify a detached Ed25519 signature before staging; `--require-signature` makes a trusted public key and signature mandatory. The public key must be pinned/distributed out-of-band.
 - This is not a privilege-separated or production deployment executor. Do not point it at a live site.
 
+## Constrained host staging boundary
+
+- The host-stage command refuses effective UID 0 and requires an existing target directory owned by the invoking unprivileged deployment account.
+- Every target must be inside an explicitly configured allowed-site-root directory; the manifest is validated against that allowlist.
+- A detached Ed25519 signature from an out-of-band trusted public key is mandatory, including for dry-run.
+- Dry-run is the default. Applying requires both --apply and --approve-mutations.
+- Only release layout initialization, signed inactive archive staging and SHA-256 integrity verification are executable.
+- The executor does not activate releases, restart services, install web-server configuration, execute project code, invoke a shell or access databases.
+- Audit records contain operation metadata and status only; they are appended with restrictive permissions and no-follow file opening.
+- This is a limited staging executor, not a production deployment engine. VPS filesystem, ownership, permissions and failure recovery still require integration tests.
+
 ## Nginx configuration planning boundary
 
 - `nginx-config` renders static, loopback reverse-proxy or PHP-FPM server blocks as data only.
