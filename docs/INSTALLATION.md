@@ -31,6 +31,31 @@ pytest
 ruff check .
 ```
 
+## One-command local installer/updater
+
+From a trusted, already-cloned checkout, run:
+
+```bash
+bash scripts/install.sh
+```
+
+The script creates or upgrades an isolated virtual environment under
+`~/.local/share/bamdeploy-ultimate/venv` and links the CLI into
+`~/.local/bin/bamdeploy`. It requires Python 3.11+ and does not use sudo,
+install OS packages, alter system services, write web-server configuration,
+touch site data, or access databases. It updates from the checkout you run it
+from; fetch/review Git changes separately before running it.
+
+Optional paths:
+
+```bash
+bash scripts/install.sh --prefix "$HOME/.local/share/bamdeploy-ultimate" --bin-dir "$HOME/.local/bin" --python python3
+```
+
+If `~/.local/bin` is not in PATH, add it to your shell configuration or invoke
+the command by its full path. The installer refuses to replace an existing
+regular file at the CLI link unless `--force-link` is explicitly supplied.
+
 ## Read-only host report
 
 ```bash
