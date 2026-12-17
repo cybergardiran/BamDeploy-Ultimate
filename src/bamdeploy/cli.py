@@ -23,6 +23,7 @@ from bamdeploy.releases import (
 from bamdeploy.runtime import inspect_runtime
 from bamdeploy.scanner import scan_project
 from bamdeploy.shared import link_shared_paths
+from bamdeploy.signing import SignatureError, generate_ed25519_keypair, sign_archive, verify_archive_signature
 
 
 def write_report(data: dict, output: str | None) -> None:
@@ -85,6 +86,17 @@ def main() -> int:
     rollback.add_argument("site_root")
     rollback.add_argument("--expected-current", required=True)
     rollback.add_argument("--previous", required=True)
+    keygen = sub.add_parser("keygen", help="Generate an Ed25519 signing keypair; private key is created mode 0600")
+    keygen.add_argument("--private-key", required=True)
+    keygen.add_argument("--public-key", required=True)
+    sign = sub.add_parser("sign-archive", help="Sign a ZIP artifact with a trusted Ed25519 private key")
+    sign.add_argument("archive")
+    sign.add_argument("--private-key", required=True)
+    sign.add_argument("--signature", required=True)
+    verify_sig = sub.add_parser("verify-signature", help="Verify a detached Ed25519 signature against a trusted public key")
+    verify_sig.add_argument("archive")
+    verify_sig.add_argument("--public-key", required=True)
+    verify_sig.add_argument("--signature", required=True)
     sub.add_parser("doctor", help="Read-only host capability report; no service or config changes")
     sub.add_parser("tui", help="Launch the interactive terminal inspector")
     archive = sub.add_parser("inspect-zip", help="Inspect ZIP without extracting")
