@@ -205,9 +205,7 @@ def activate_with_healthcheck(
     try:
         health = check_http_health(health_url, timeout=timeout)
     except HealthCheckError as exc:
-        rollback = rollback_release(
-            root, expected_current_release=release_id, previous_release=previous
-        )
+        rollback_release(root, expected_current_release=release_id, previous_release=previous)
         raise ReleaseError(f"Health check configuration failed; previous release restored: {exc}") from exc
     if health["healthy"]:
         return {
