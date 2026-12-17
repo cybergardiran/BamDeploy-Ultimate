@@ -32,6 +32,7 @@ ruff check .
 bamdeploy scan /path/to/project
 bamdeploy runtime /path/to/project
 bamdeploy inspect-zip /path/to/archive.zip
+bamdeploy plan /path/to/project /var/www/example.com --release-id build-001
 bamdeploy tui
 ```
 
