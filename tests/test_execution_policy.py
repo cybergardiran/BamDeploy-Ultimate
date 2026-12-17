@@ -54,7 +54,7 @@ def test_rejects_duplicate_operation_ids(tmp_path):
     manifest = _manifest(tmp_path)
     manifest["operations"][1]["operation_id"] = manifest["operations"][0]["operation_id"]
     _redigest(manifest)
-    with pytest.raises(ExecutionPolicyError, match="Operation ID|Duplicate"):
+    with pytest.raises(ExecutionPolicyError, match="Operation ID"):
         validate_review_manifest(manifest)
 
 
