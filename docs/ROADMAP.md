@@ -16,7 +16,7 @@
 - [ ] Human-readable deployment plan; no server mutation yet
 
 ## Phase 3 — controlled deployment engine
-- [x] Non-mutating deployment plan and target/release-ID validation
+- [x] Strict review-manifest validation: digest, typed operation IDs, duplicate rejection, approval flags, symlink checks and configured site-root boundary (no privileged execution)\n- [x] Non-mutating deployment plan and target/release-ID validation
 - [x] Release/shared directory layout and atomic current symlink activation (unit tests pass on Python 3.11–3.13)
 - [x] Bounded ZIP extraction into new inactive release directories (validated paths, file types, size limits; CI passed on Python 3.11–3.13)
 - [x] SHA-256 source and per-file manifests with drift verification (CI passed on Python 3.11–3.13)
