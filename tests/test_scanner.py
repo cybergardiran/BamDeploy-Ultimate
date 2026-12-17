@@ -1,5 +1,7 @@
 import json
+
 import pytest
+
 from bamdeploy.scanner import scan_project
 
 
