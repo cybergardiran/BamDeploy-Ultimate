@@ -52,8 +52,9 @@ def render_systemd_unit(
     if not isinstance(read_write_paths, (tuple, list)):
         raise SystemdUnitError("Read-write paths must be a list of site paths.")
     writable = sorted({_site_path(path, "Read-write path") for path in read_write_paths})
-    if any(path != workdir and not path.startswith(workdir + "/") for path in writable):
-        raise SystemdUnitError("Read-write paths must be inside the working directory.")
+    site_root = str(PurePosixPath(workdir).parents[1])
+    if any(path != site_root and not path.startswith(site_root + "/") for path in writable):
+        raise SystemdUnitError("Read-write paths must remain inside the same site root.")
     if environment_file is not None:
         expected_prefix = f"/etc/bamdeploy/env/{unit_name.removesuffix('.service')}/"
         if (
