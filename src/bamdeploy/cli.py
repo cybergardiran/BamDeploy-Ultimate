@@ -22,6 +22,8 @@ from bamdeploy.execution_policy import ExecutionPolicyError, validate_review_man
 from bamdeploy.executor import SandboxExecutionError, execute_sandbox_manifest
 from bamdeploy.host_executor import HostExecutionError, execute_host_staging
 from bamdeploy.host_preflight import inspect_ubuntu_host
+from bamdeploy.health import HealthCheckError
+from bamdeploy.monitor import monitor_service
 from bamdeploy.immutability import seal_release
 from bamdeploy.nginx_apply import NginxApplyError, apply_nginx_site
 from bamdeploy.operations import create_execution_manifest
@@ -259,6 +261,10 @@ def main() -> int:
     nginx_apply.add_argument("--actor", default="local-operator")
     sub.add_parser("doctor", help="Read-only host capability report; no service or config changes")
     sub.add_parser("host-preflight", help="Read-only Ubuntu compatibility and resource preflight; installs nothing")
+    monitor = sub.add_parser("monitor", help="One-shot read-only systemd and optional HTTP health check")
+    monitor.add_argument("--unit", required=True, help="Explicit systemd .service unit name")
+    monitor.add_argument("--health-url", help="Optional HTTP(S) health endpoint")
+    monitor.add_argument("--timeout", type=float, default=5.0)
     sub.add_parser("tui", help="Launch the interactive terminal inspector")
     archive = sub.add_parser("inspect-zip", help="Inspect ZIP without extracting")
     archive.add_argument("path")
@@ -445,6 +451,15 @@ def main() -> int:
     if args.command == "host-preflight":
         write_report(inspect_ubuntu_host(), None)
         return 0
+
+    if args.command == "monitor":
+        try:
+            report = monitor_service(args.unit, health_url=args.health_url, timeout=args.timeout)
+            write_report(report, None)
+            return 0 if report["healthy"] else 1
+        except (ValueError, HealthCheckError, OSError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
 
     if args.command == "tui":
         from bamdeploy.tui import main as tui_main
