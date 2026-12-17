@@ -5,7 +5,7 @@ import subprocess
 import unittest
 import uuid
 
-from bamdeploy.database import backup_postgresql, restore_postgresql_to_new_database
+import bamdeploy.database
 
 
 def _psql(host: str, port: int, username: str, database: str, sql: str) -> str:
@@ -39,13 +39,13 @@ def test_real_postgresql_backup_and_restore_into_new_database(tmp_path):
             "CREATE TABLE restore_probe (id integer PRIMARY KEY, label text NOT NULL); "
             "INSERT INTO restore_probe VALUES (7, 'round-trip-ok')",
         )
-        backup_postgresql(
+        bamdeploy.database.backup_postgresql(
             archive, host=host, port=port, username=username, database=source_db, timeout=120,
         )
         # The target name was confirmed absent; include it in cleanup even if restore fails
         # after CREATE DATABASE has succeeded.
         created.append(target_db)
-        result = restore_postgresql_to_new_database(
+        result = bamdeploy.database.restore_postgresql_to_new_database(
             archive, host=host, port=port, username=username, database=target_db,
             confirm_new_database=True, timeout=120,
         )
