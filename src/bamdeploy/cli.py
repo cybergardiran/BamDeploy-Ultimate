@@ -44,6 +44,7 @@ from bamdeploy.signing import (
 )
 from bamdeploy.systemd import SystemdUnitError, render_systemd_unit
 from bamdeploy.systemd_apply import SystemdApplyError, apply_systemd_unit
+from bamdeploy.tls import TLSCheckError, check_tls_certificate
 from bamdeploy.webserver import WebServerConfigError, render_nginx_site
 
 
@@ -223,6 +224,11 @@ def main() -> int:
     service_activate.add_argument("--request-timeout", type=float, default=2.0)
     service_activate.add_argument("--apply", action="store_true")
     service_activate.add_argument("--approve-mutations", action="store_true")
+    tls_check = sub.add_parser("tls-check", help="Read-only TLS certificate and expiry check; does not issue or renew certificates")
+    tls_check.add_argument("hostname")
+    tls_check.add_argument("--port", type=int, default=443)
+    tls_check.add_argument("--timeout", type=float, default=5.0)
+    tls_check.add_argument("--warn-days", type=int, default=30)
     nginx = sub.add_parser("nginx-config", help="Render a review-only Nginx site config; does not write or reload")
     nginx.add_argument("domain")
     nginx.add_argument("document_root")
@@ -402,6 +408,18 @@ def main() -> int:
             print(f"ERROR: {exc}", file=sys.stderr)
             return 2
         return 0
+
+    if args.command == "tls-check":
+        try:
+            result = check_tls_certificate(
+                args.hostname, port=args.port, timeout=args.timeout,
+                warn_days=args.warn_days,
+            )
+            write_report(result, None)
+            return 1 if result["certificate_status"] != "valid" else 0
+        except TLSCheckError as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
 
     if args.command == "doctor":
         write_report(probe_host_capabilities(), None)
