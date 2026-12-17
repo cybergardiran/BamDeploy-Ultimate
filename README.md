@@ -33,6 +33,9 @@ bamdeploy scan /path/to/project
 bamdeploy runtime /path/to/project
 bamdeploy inspect-zip /path/to/archive.zip
 bamdeploy plan /path/to/project /var/www/example.com --release-id build-001
+bamdeploy release-init /var/www/example.com
+bamdeploy release-activate /var/www/example.com build-001
+bamdeploy release-rollback /var/www/example.com --expected-current build-002 --previous build-001
 bamdeploy tui
 ```
 
