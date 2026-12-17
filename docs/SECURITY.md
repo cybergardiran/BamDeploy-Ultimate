@@ -9,7 +9,15 @@
 - Entry count, per-file size, aggregate uncompressed size, path depth and compression ratio are bounded.
 - Project scripts are never executed.
 
-## Experimental sandbox executor boundary\n\n- Dry-run is the default; applying requires an explicit flag and an existing real sandbox directory.\n- The archive must be a regular file located inside that sandbox. The manifest target is remapped to `sandbox-root/site`.\n- Only layout initialization, inactive ZIP staging and integrity verification are executable. Activation and all later operations are reported as not executed.\n- Audit records contain operation metadata and outcome, not project file contents or environment values; the JSONL file is created with restrictive permissions.\n- This is not a privilege-separated or production deployment executor. Do not point it at a live site.\n\n## Requirements for future privileged execution
+## Experimental sandbox executor boundary
+
+- Dry-run is the default; applying requires an explicit flag and an existing real sandbox directory.
+- The archive must be a regular file located inside that sandbox. The manifest target is remapped to `sandbox-root/site`.
+- Only layout initialization, inactive ZIP staging and integrity verification are executable. Activation and all later operations are reported as not executed.
+- Audit records contain operation metadata and outcome, not project file contents or environment values; the JSONL file is created with restrictive permissions.
+- This is not a privilege-separated or production deployment executor. Do not point it at a live site.
+
+## Requirements for future privileged execution
 
 1. Dry-run plan showing exact target paths and operations.
 2. Least-privilege service account and minimal privileged helper.
@@ -21,4 +29,7 @@
 8. No credentials in source control, logs or command-line arguments.
 
 Report vulnerabilities privately through GitHub security reporting rather than publishing exploit details.
-\n## Artifact signing\n\nZIP artifacts can be signed with Ed25519 detached signatures. Private keys are created with restrictive permissions and signing refuses private-key files accessible to group or other users. Public-key trust distribution remains an operator responsibility; never trust a public key supplied alongside an untrusted artifact. Signature verification is currently an explicit CLI operation and is not yet a mandatory gate in release staging or sandbox execution.\n
+
+## Artifact signing
+
+ZIP artifacts can be signed with Ed25519 detached signatures. Private keys are created with restrictive permissions and signing refuses private-key files accessible to group or other users. Public-key trust distribution remains an operator responsibility; never trust a public key supplied alongside an untrusted artifact. Signature verification is currently an explicit CLI operation and is not yet a mandatory gate in release staging or sandbox execution.
