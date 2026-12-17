@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from pathlib import Path
 import os
 import subprocess
 import uuid
+from pathlib import Path
 
 import pytest
 
