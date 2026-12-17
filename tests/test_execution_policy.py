@@ -62,7 +62,7 @@ def test_rejects_mutation_without_approval(tmp_path):
     manifest = _manifest(tmp_path)
     manifest["operations"][0]["approval_required"] = False
     _redigest(manifest)
-    with pytest.raises(ExecutionPolicyError, match="Operation ID"):
+    with pytest.raises(ExecutionPolicyError, match="approval"):
         validate_review_manifest(manifest)
 
 
