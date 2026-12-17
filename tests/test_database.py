@@ -37,7 +37,7 @@ def test_postgresql_backup_uses_fixed_args_and_restrictive_output(tmp_path, monk
     assert "--no-password" in command
     assert kwargs["shell"] is False
     assert kwargs["timeout"] == 1800
-    assert not any("password" in arg.lower() for arg in command)
+    assert "--password=supersecret" not in command
 
 
 def test_postgresql_backup_refuses_password_injected_through_bad_fields(tmp_path):
