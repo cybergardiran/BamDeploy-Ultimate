@@ -104,6 +104,20 @@ def main() -> int:
     archive.add_argument("--json", dest="output")
     args = parser.parse_args()
 
+    if args.command in {"keygen", "sign-archive", "verify-signature"}:
+        try:
+            if args.command == "keygen":
+                result = generate_ed25519_keypair(args.private_key, args.public_key)
+            elif args.command == "sign-archive":
+                result = sign_archive(args.archive, args.private_key, args.signature)
+            else:
+                result = verify_archive_signature(args.archive, args.public_key, args.signature)
+            write_report(result, None)
+        except (SignatureError, OSError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
+        return 0
+
     if args.command == "doctor":
         write_report(probe_host_capabilities(), None)
         return 0
