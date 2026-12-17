@@ -29,13 +29,13 @@ from bamdeploy.releases import (
 from bamdeploy.runtime import inspect_runtime
 from bamdeploy.scanner import scan_project
 from bamdeploy.shared import link_shared_paths
-from bamdeploy.webserver import WebServerConfigError, render_nginx_site
 from bamdeploy.signing import (
     SignatureError,
     generate_ed25519_keypair,
     sign_archive,
     verify_archive_signature,
 )
+from bamdeploy.webserver import WebServerConfigError, render_nginx_site
 
 
 def write_report(data: dict, output: str | None) -> None:
