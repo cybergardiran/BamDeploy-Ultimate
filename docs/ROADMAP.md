@@ -41,7 +41,8 @@
 - [x] Disposable PostgreSQL 16 backup/restore round-trip CI
 - [x] PostgreSQL backup-first SQL migration command with verified backup, explicit approval and single-transaction execution
 - [ ] Database inventory and cross-engine migration orchestration
-- [ ] DNS and certificate adapters
+- [x] Read-only TLS certificate, hostname/trust and expiry inspection CLI
+- [ ] DNS and certificate issuance/renewal adapters
 - [ ] Monitoring and centralized audit history
 - [ ] DirectAdmin adapter through verified official interfaces only
 
