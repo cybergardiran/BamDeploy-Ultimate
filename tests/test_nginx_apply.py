@@ -108,3 +108,56 @@ def test_nginx_apply_rolls_back_when_nginx_test_fails(nginx_dirs, monkeypatch):
         )
     assert config.read_text() == "known-good"
     assert not (enabled / "shop.example.com").exists()
+
+
+
+def test_nginx_apply_rolls_back_when_reload_fails(nginx_dirs, monkeypatch):
+    available, enabled, calls = nginx_dirs
+    config = available / "shop.example.com"
+    config.write_text("known-good")
+    reload_attempts = {"count": 0}
+
+    def run(command, **kwargs):
+        calls.append(command)
+        if command[1:3] == ["is-active", "--quiet"]:
+            return subprocess.CompletedProcess(command, 0, "", "")
+        if command[1:] == ["reload", "nginx"]:
+            reload_attempts["count"] += 1
+            if reload_attempts["count"] == 1:
+                return subprocess.CompletedProcess(command, 1, "", "reload failed")
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    monkeypatch.setattr(nginx_apply, "_run", run)
+    with pytest.raises(NginxApplyError, match="restore=passed.*rollback_validation=passed.*rollback_reload=passed"):
+        apply_nginx_site(
+            "shop.example.com", "/var/www/shop/current/public",
+            apply=True, approve_mutations=True, replace_existing=True,
+        )
+    assert config.read_text() == "known-good"
+    assert not (enabled / "shop.example.com").exists()
+    assert reload_attempts["count"] == 2
+
+
+def test_nginx_apply_reports_restore_failure(nginx_dirs, monkeypatch):
+    available, _enabled, calls = nginx_dirs
+    config = available / "shop.example.com"
+    config.write_text("known-good")
+
+    def run(command, **kwargs):
+        calls.append(command)
+        if command[1:3] == ["is-active", "--quiet"]:
+            return subprocess.CompletedProcess(command, 0, "", "")
+        if command[1:] == ["-t"]:
+            return subprocess.CompletedProcess(command, 1, "", "invalid")
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    monkeypatch.setattr(nginx_apply, "_run", run)
+    monkeypatch.setattr(
+        nginx_apply, "_restore_file",
+        lambda *_args: (_ for _ in ()).throw(OSError("restore failed")),
+    )
+    with pytest.raises(NginxApplyError, match="restore=failed.*rollback_validation=not-run"):
+        apply_nginx_site(
+            "shop.example.com", "/var/www/shop/current/public",
+            apply=True, approve_mutations=True, replace_existing=True,
+        )
