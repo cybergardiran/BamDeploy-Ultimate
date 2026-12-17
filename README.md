@@ -40,6 +40,9 @@ bamdeploy verify-postgresql-backup /secure/backups/app.dump
 bamdeploy backup-files /path/to/data /secure/backups/data.zip
 bamdeploy restore-files /secure/backups/data.zip /path/to/new-restore
 bamdeploy doctor  # read-only host capability report
+bamdeploy nginx-config shop.example.com /var/www/shop.example.com/current/public
+bamdeploy nginx-config app.example.com /var/www/app.example.com/current/public --mode proxy --upstream-port 3000
+bamdeploy nginx-config cms.example.com /var/www/cms.example.com/current/public --mode php-fpm --php-socket /run/php/php8.3-fpm.sock
 bamdeploy keygen --private-key ./signing/private.pem --public-key ./signing/public.pem
 bamdeploy sign-archive ./release.zip --private-key ./signing/private.pem --signature ./release.zip.sig
 bamdeploy verify-signature ./release.zip --public-key ./signing/public.pem --signature ./release.zip.sig
