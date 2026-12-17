@@ -37,7 +37,7 @@ def _validate_target(target: Path) -> Path:
         if current.is_symlink():
             raise DeploymentPlanError(f"Target contains a symlink component: {current}")
     normalized = Path(target).resolve(strict=False)
-    if any(normalized == item or item in normalized.parents for item in _FORBIDDEN_TARGETS):
+    if any(normalized == item or (item != Path("/") and item in normalized.parents) for item in _FORBIDDEN_TARGETS):
         raise DeploymentPlanError("Target is too broad or points to a protected system directory.")
     if len(normalized.parts) < 3:
         raise DeploymentPlanError("Target is too broad or points to a protected system directory.")
