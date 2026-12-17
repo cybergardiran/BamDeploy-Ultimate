@@ -14,6 +14,7 @@ from zipfile import BadZipFile
 
 from bamdeploy.archive import UnsafeArchiveError, extract_zip_bounded
 from bamdeploy.integrity import IntegrityError, create_manifest, verify_manifest
+from bamdeploy.health import HealthCheckError, check_http_health
 
 _RELEASE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 _PROTECTED = {Path("/etc"), Path("/usr"), Path("/var"), Path("/home"), Path("/root")}
@@ -177,6 +178,54 @@ def activate_release(site_root: str | Path, release_id: str) -> dict[str, str | 
         return {"active_release": release_id, "previous_release": previous, "changed": "false"}
     _atomic_switch(current, release_id)
     return {"active_release": release_id, "previous_release": previous, "changed": "true"}
+
+
+def activate_with_healthcheck(
+    site_root: str | Path,
+    release_id: str,
+    health_url: str,
+    *,
+    timeout: float = 5.0,
+) -> dict:
+    """Activate a verified release and automatically restore the prior release on failure.
+
+    A prior active release is required so failure always has a known rollback target.
+    """
+    verification = verify_release(site_root, release_id)
+    if not verification["valid"]:
+        raise ReleaseError("Activation refused: release integrity verification failed.")
+    root = _site_root(site_root)
+    releases, _shared, current = _validate_layout(root)
+    previous = _current_release(releases, current)
+    if previous is None:
+        raise ReleaseError("Health-guarded activation requires an existing active release for rollback.")
+    activated = activate_release(root, release_id)
+    if activated["active_release"] == previous:
+        raise ReleaseError("Requested release is already active; no health-guarded switch was performed.")
+    try:
+        health = check_http_health(health_url, timeout=timeout)
+    except HealthCheckError as exc:
+        rollback = rollback_release(
+            root, expected_current_release=release_id, previous_release=previous
+        )
+        raise ReleaseError(f"Health check configuration failed; previous release restored: {exc}") from exc
+    if health["healthy"]:
+        return {
+            "active_release": release_id,
+            "previous_release": previous,
+            "health": health,
+            "rolled_back": False,
+        }
+    rollback = rollback_release(
+        root, expected_current_release=release_id, previous_release=previous
+    )
+    return {
+        "active_release": previous,
+        "failed_release": release_id,
+        "health": health,
+        "rolled_back": True,
+        "rollback": rollback,
+    }
 
 
 def rollback_release(
