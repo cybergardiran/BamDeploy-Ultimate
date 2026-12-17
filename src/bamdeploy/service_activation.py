@@ -94,9 +94,11 @@ def activate_release_with_systemd(
         raise ServiceActivationError("Current symlink is outside the managed releases layout.")
     previous_release = raw_target.parts[1]
     try:
-        verify_release(root, previous_release)
+        previous_verification = verify_release(root, previous_release)
     except ReleaseError as exc:
         raise ServiceActivationError("Previous active release is invalid; rollback target cannot be trusted.") from exc
+    if not previous_verification.get("valid"):
+        raise ServiceActivationError("Previous active release failed SHA-256 integrity verification.")
     if previous_release == release_id:
         raise ServiceActivationError("Requested release is already active.")
     if not (root / "releases" / previous_release).is_dir():
