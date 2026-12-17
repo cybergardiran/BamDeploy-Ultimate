@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 from bamdeploy.archive import UnsafeArchiveError, inspect_zip
+from bamdeploy.capabilities import probe_host_capabilities
 from bamdeploy.deployment import DeploymentPlanError, create_deployment_plan
 from bamdeploy.releases import (
     ReleaseError,
@@ -71,11 +72,16 @@ def main() -> int:
     rollback.add_argument("site_root")
     rollback.add_argument("--expected-current", required=True)
     rollback.add_argument("--previous", required=True)
+    sub.add_parser("doctor", help="Read-only host capability report; no service or config changes")
     sub.add_parser("tui", help="Launch the interactive terminal inspector")
     archive = sub.add_parser("inspect-zip", help="Inspect ZIP without extracting")
     archive.add_argument("path")
     archive.add_argument("--json", dest="output")
     args = parser.parse_args()
+
+    if args.command == "doctor":
+        write_report(probe_host_capabilities(), None)
+        return 0
 
     if args.command == "tui":
         from bamdeploy.tui import main as tui_main
