@@ -2,9 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from bamdeploy.releases import initialize_release_layout
+from bamdeploy.releases import ReleaseError, initialize_release_layout
 from bamdeploy.shared import link_shared_paths
-from bamdeploy.releases import ReleaseError
 
 
 def setup_site(tmp_path: Path) -> tuple[Path, Path]:
