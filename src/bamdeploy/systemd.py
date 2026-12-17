@@ -43,6 +43,8 @@ def render_systemd_unit(
     if not isinstance(group, str) or not _USER.fullmatch(group) or group == "root":
         raise SystemdUnitError("Service group must be a non-root local group name.")
     workdir = _site_path(working_directory, "Working directory")
+    if PurePosixPath(workdir).name != "current":
+        raise SystemdUnitError("Working directory must point to the site current/ release symlink.")
     if not isinstance(executable, str) or not _EXEC.fullmatch(executable) or ".." in PurePosixPath(executable).parts:
         raise SystemdUnitError("Executable must be a canonical absolute path.")
     if not isinstance(arguments, (tuple, list)) or not all(
@@ -52,7 +54,7 @@ def render_systemd_unit(
     if not isinstance(read_write_paths, (tuple, list)):
         raise SystemdUnitError("Read-write paths must be a list of site paths.")
     writable = sorted({_site_path(path, "Read-write path") for path in read_write_paths})
-    site_root = str(PurePosixPath(workdir).parents[1])
+    site_root = str(PurePosixPath(workdir).parent)
     if any(path != site_root and not path.startswith(site_root + "/") for path in writable):
         raise SystemdUnitError("Read-write paths must remain inside the same site root.")
     if environment_file is not None:
