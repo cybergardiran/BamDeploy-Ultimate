@@ -9,7 +9,7 @@
 - Entry count, per-file size, aggregate uncompressed size, path depth and compression ratio are bounded.
 - Project scripts are never executed.
 
-## Requirements for future privileged execution
+## Experimental sandbox executor boundary\n\n- Dry-run is the default; applying requires an explicit flag and an existing real sandbox directory.\n- The archive must be a regular file located inside that sandbox. The manifest target is remapped to `sandbox-root/site`.\n- Only layout initialization, inactive ZIP staging and integrity verification are executable. Activation and all later operations are reported as not executed.\n- Audit records contain operation metadata and outcome, not project file contents or environment values; the JSONL file is created with restrictive permissions.\n- This is not a privilege-separated or production deployment executor. Do not point it at a live site.\n\n## Requirements for future privileged execution
 
 1. Dry-run plan showing exact target paths and operations.
 2. Least-privilege service account and minimal privileged helper.
