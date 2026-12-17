@@ -5,13 +5,13 @@
 - [x] Read-only project scanner
 - [x] ZIP metadata safety inspector
 - [x] JSON reports, tests and CI
-- [ ] Expand fixtures and platform tests
+- [x] Add Ubuntu 22.04/24.04 × Python 3.11–3.13 CI matrix\n- [ ] Expand project fixtures and VPS integration tests
 
 ## Phase 2 — analysis and TUI
 - [x] Textual terminal UI
 - [x] Runtime constraint inspection for Node.js, Python, PHP and Ruby metadata
 - [x] Read-only lockfile and runtime-manager file discovery (metadata presence only; no dependency resolution)
-- [ ] Explicit detect / plan / deploy support matrix
+- [x] Explicit detect / plan / deploy support matrix (see docs/SUPPORT_MATRIX.md)
 - [ ] Human-readable deployment plan; no server mutation yet
 
 ## Phase 3 — controlled deployment engine
@@ -35,6 +35,6 @@
 - [ ] Integration tests on supported Ubuntu LTS versions
 - [ ] Failure injection and rollback tests
 - [ ] Signed release artifacts and checksums
-- [ ] Installation and upgrade documentation
+- [x] Initial isolated Ubuntu installation guide (production installer/upgrade workflow remains pending)
 
 Roadmap checkboxes are not claims of production readiness. Each adapter needs an explicit tested support range.
