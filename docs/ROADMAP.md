@@ -31,14 +31,15 @@
 - [x] Host-side activation gate requiring verified prior release, explicit health URL and automatic rollback on failed readiness check
 - [ ] Service-aware health checks, readiness windows and failure-injection tests
 - [x] Nginx install/validate/reload adapter: root-only, dry-run default, explicit approval, backup/restore and nginx -t before reload
-- [ ] systemd install/validate/restart adapter behind capability checks
+- [ ] systemd install/validate/restart adapter behind capability checks (implementation added; CI and VPS validation pending)
 
 ## Phase 4 — data, domains and operations
 - [x] Bounded filesystem backup and restore into a new destination
 - [x] PostgreSQL custom-format backup and archive listing verification
 - [x] PostgreSQL restore into a new database only, explicit approval and no-overwrite semantics
 - [x] Disposable PostgreSQL 16 backup/restore round-trip CI
-- [ ] Database inventory and backup-first migration workflow
+- [x] PostgreSQL backup-first SQL migration command with verified backup, explicit approval and single-transaction execution
+- [ ] Database inventory and cross-engine migration orchestration
 - [ ] DNS and certificate adapters
 - [ ] Monitoring and centralized audit history
 - [ ] DirectAdmin adapter through verified official interfaces only
