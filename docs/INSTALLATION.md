@@ -41,7 +41,7 @@ This reports host OS/Python metadata and presence/version of selected service-ma
 
 ## Important deployment warning
 
-Do not run release commands against a live site until the target layout, ownership, permissions, shared paths, backup/restore process and health endpoint have been reviewed. The current tool does not automatically configure Nginx/Apache, restart systemd services, migrate databases, provision DNS/TLS or integrate DirectAdmin. Preserve databases and uploads; never treat an application update as permission to recreate a database.
+Do not run release commands against a live site until the target layout, ownership, permissions, shared paths, backup/restore process and health endpoint have been reviewed. The `nginx-config` command can render a review-only static, reverse-proxy or PHP-FPM server block; it does not install or validate the config, write to `/etc/nginx`, or reload Nginx. The current tool does not configure Apache, restart systemd services, migrate databases, provision DNS/TLS or integrate DirectAdmin. Preserve databases and uploads; never treat an application update as permission to recreate a database.
 
 ## Uninstall
 
