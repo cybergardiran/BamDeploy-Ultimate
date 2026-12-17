@@ -126,7 +126,10 @@ def validate_review_manifest(
     if not source.is_dir():
         raise ExecutionPolicyError("Source must be an existing directory.")
     if (
-        str(source) != manifest.get("source")
+        source != source.resolve(strict=True)
+        or target != target.resolve(strict=False)
+        or archive != archive.resolve(strict=True)
+        or str(source) != manifest.get("source")
         or str(target) != manifest.get("target")
         or str(archive) != stage_parameters.get("archive")
     ):
