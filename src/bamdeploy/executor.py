@@ -15,12 +15,12 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from bamdeploy.operations import OperationKind
-from bamdeploy.signing import SignatureError, verify_archive_signature
 from bamdeploy.releases import (
     initialize_release_layout,
     stage_release_from_zip,
     verify_release,
 )
+from bamdeploy.signing import SignatureError, verify_archive_signature
 
 _ALLOWED = (
     OperationKind.INITIALIZE_LAYOUT.value,
