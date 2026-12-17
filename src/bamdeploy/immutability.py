@@ -9,7 +9,13 @@ import os
 import stat
 from pathlib import Path
 
-from bamdeploy.releases import ReleaseError, verify_release, _release_id, _site_root, _validate_layout
+from bamdeploy.releases import (
+    ReleaseError,
+    _release_id,
+    _site_root,
+    _validate_layout,
+    verify_release,
+)
 
 
 def seal_release(site_root: str | Path, release_id: str) -> dict:
