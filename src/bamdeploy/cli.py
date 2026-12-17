@@ -9,6 +9,7 @@ from pathlib import Path
 from bamdeploy.archive import UnsafeArchiveError, inspect_zip
 from bamdeploy.deployment import DeploymentPlanError, create_deployment_plan
 from bamdeploy.runtime import inspect_runtime
+from bamdeploy.releases import ReleaseError, activate_release, initialize_release_layout, rollback_release
 from bamdeploy.scanner import scan_project
 
 
@@ -36,6 +37,15 @@ def main() -> int:
     plan.add_argument("target")
     plan.add_argument("--release-id", required=True)
     plan.add_argument("--json", dest="output")
+    init_release = sub.add_parser("release-init", help="Create releases/shared directories without deleting data")
+    init_release.add_argument("site_root")
+    activate = sub.add_parser("release-activate", help="Atomically activate an already-staged release")
+    activate.add_argument("site_root")
+    activate.add_argument("release_id")
+    rollback = sub.add_parser("release-rollback", help="Restore a prior release with concurrency guard")
+    rollback.add_argument("site_root")
+    rollback.add_argument("--expected-current", required=True)
+    rollback.add_argument("--previous", required=True)
     sub.add_parser("tui", help="Launch the interactive terminal inspector")
     archive = sub.add_parser("inspect-zip", help="Inspect ZIP without extracting")
     archive.add_argument("path")
@@ -48,7 +58,13 @@ def main() -> int:
         return 0
 
     try:
-        if args.command == "scan":
+        if args.command == "release-init":
+            write_report(initialize_release_layout(args.site_root), None)
+        elif args.command == "release-activate":
+            write_report(activate_release(args.site_root, args.release_id), None)
+        elif args.command == "release-rollback":
+            write_report(rollback_release(args.site_root, expected_current_release=args.expected_current, previous_release=args.previous), None)
+        elif args.command == "scan":
             write_report(scan_project(args.path), args.output)
         elif args.command == "runtime":
             write_report(inspect_runtime(args.path), args.output)
@@ -56,7 +72,7 @@ def main() -> int:
             write_report(create_deployment_plan(args.source, args.target, args.release_id), args.output)
         else:
             write_report(inspect_zip(args.path), args.output)
-    except (OSError, ValueError, UnsafeArchiveError, DeploymentPlanError) as exc:
+    except (OSError, ValueError, UnsafeArchiveError, DeploymentPlanError, ReleaseError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
     return 0
