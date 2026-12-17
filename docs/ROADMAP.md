@@ -26,9 +26,9 @@
 - [x] Read-only systemd/Nginx/Apache/PHP-FPM capability probes
 - [x] Nginx static/proxy/PHP-FPM configuration renderer and nginx -t integration test
 - [x] Hardened systemd unit renderer
-- [x] Constrained unprivileged host staging: dry-run default, allowlisted existing site root, owner check, mandatory trusted artifact signature, explicit mutation approval, redacted audit log
+- [x] Root-capable host executor with explicit site-root allowlist, trusted artifact signature, dry-run default, approval gate, non-root ownership check, deployment lock and redacted audit log
 - [ ] Immutable release content policy
-- [ ] Host-side activation gate requiring verified prior release, explicit health URL and successful readiness check
+- [x] Host-side activation gate requiring verified prior release, explicit health URL and automatic rollback on failed readiness check
 - [ ] Service-aware health checks, readiness windows and failure-injection tests
 - [ ] Nginx install/validate/reload adapter behind capability checks
 - [ ] systemd install/validate/restart adapter behind capability checks
@@ -49,7 +49,8 @@
 - [x] Nginx parser integration test
 - [x] PostgreSQL 16 integration test
 - [ ] Full Ubuntu VPS installation and upgrade integration tests
-- [ ] Failure injection and end-to-end rollback tests
+- [x] Host-executor HTTP readiness success/failure injection and automatic rollback tests
+- [ ] Full VPS failure injection and end-to-end rollback/restore drill
 - [ ] Production installer/updater and signed release pipeline
 - [ ] Operational runbook and verified restore drill
 
