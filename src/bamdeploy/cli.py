@@ -8,8 +8,14 @@ from pathlib import Path
 
 from bamdeploy.archive import UnsafeArchiveError, inspect_zip
 from bamdeploy.deployment import DeploymentPlanError, create_deployment_plan
+from bamdeploy.releases import (
+    ReleaseError,
+    activate_release,
+    initialize_release_layout,
+    rollback_release,
+    stage_release_from_zip,
+)
 from bamdeploy.runtime import inspect_runtime
-from bamdeploy.releases import (\n    ReleaseError,\n    activate_release,\n    initialize_release_layout,\n    rollback_release,\n    stage_release_from_zip,\n)
 from bamdeploy.scanner import scan_project
 
 
