@@ -34,3 +34,7 @@ jobs:
         run: pytest
       - name: Lint repository
         run: ruff check .
+
+      - name: Smoke-test isolated installer (Ubuntu 24.04 / Python 3.12)
+        if: matrix.os == 'ubuntu-24.04' && matrix.python-version == '3.12'
+        run: bash tests/integration/test_installer.sh
