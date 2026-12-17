@@ -11,7 +11,7 @@ import json
 import os
 import re
 import stat
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from bamdeploy.operations import OperationKind
@@ -155,7 +155,7 @@ def execute_sandbox_manifest(
         lambda: verify_release(site_root, release_id),
     )
     for index, (operation, action) in enumerate(zip(operations[:3], actions, strict=True)):
-        timestamp = datetime.now(timezone.utc).isoformat()
+        timestamp = datetime.now(UTC).isoformat()
         try:
             result = action()
             if index == 2 and not result.get("valid"):
