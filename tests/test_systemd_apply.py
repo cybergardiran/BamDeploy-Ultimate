@@ -21,6 +21,7 @@ def systemd_env(tmp_path, monkeypatch):
     executable.write_text("#!/bin/sh\nexit 0\n")
     executable.chmod(0o755)
     monkeypatch.setattr(systemd_apply, "SYSTEMD_UNIT_DIR", unit_dir)
+    monkeypatch.setattr(systemd_apply, "render_systemd_unit", lambda unit_name, **kwargs: {"config": "[Service]\\nUser=catalog\\n", "unit_name": unit_name})
     monkeypatch.setattr(systemd_apply.os, "geteuid", lambda: 0)
     monkeypatch.setattr(systemd_apply.os, "access", lambda *args: True)
     monkeypatch.setattr(systemd_apply.shutil, "which", lambda name: f"/usr/bin/{name}")
