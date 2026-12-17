@@ -11,6 +11,7 @@
 - `shared.py`: explicit links to pre-existing shared paths; no implicit copy, move or deletion.
 - `health.py`: bounded HTTP(S) health checks without redirect following.
 - `capabilities.py`: read-only host presence/version probes for systemd, Nginx, Apache and PHP-FPM.
+- `operations.py`: typed allowlisted operation manifests with deterministic IDs and approval policy; review-only, no execution.
 - `cli.py` and `tui.py`: command-line and Textual interfaces.
 
 ## Safety boundaries
@@ -28,4 +29,4 @@ Release staging does not execute project code or package-manager scripts. Activa
 5. **Adapters** — service-aware systemd, Nginx/Apache, DirectAdmin, database and certificate integrations.
 6. **Operations** — backup/restore, monitoring, retention and signed release provenance.
 
-The executor must never accept arbitrary shell text from project metadata. Operations must be typed, validated and allowlisted. DirectAdmin support must use verified official interfaces rather than inferred filesystem edits.
+The operation manifest is not an executor. It records intended steps for review only. Any future executor must never accept arbitrary shell text from project metadata. Operations must be typed, validated and allowlisted. DirectAdmin support must use verified official interfaces rather than inferred filesystem edits.
