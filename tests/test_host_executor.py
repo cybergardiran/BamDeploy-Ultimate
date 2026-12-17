@@ -6,13 +6,14 @@ import zipfile
 
 import pytest
 
-from bamdeploy import host_executor
 from bamdeploy.host_executor import HostExecutionError, execute_host_staging
 from bamdeploy.operations import create_execution_manifest
 from bamdeploy.signing import generate_ed25519_keypair, sign_archive
 
 
-pytestmark = pytest.mark.skipif(os.name != "posix", reason="host executor requires POSIX filesystem semantics")
+pytestmark = pytest.mark.skipif(
+    os.name != "posix", reason="host executor requires POSIX filesystem semantics"
+)
 
 
 def _fixture(tmp_path):
@@ -83,7 +84,7 @@ def test_host_executor_stages_and_verifies_signed_release(tmp_path):
 
 def test_host_executor_refuses_root(tmp_path, monkeypatch):
     allowed, _target, _archive, manifest, public_key, signature = _fixture(tmp_path)
-    monkeypatch.setattr(host_executor.os, "geteuid", lambda: 0)
+    monkeypatch.setattr("bamdeploy.host_executor.os.geteuid", lambda: 0)
     with pytest.raises(HostExecutionError, match="root"):
         execute_host_staging(
             manifest, allowed_site_roots=(allowed,), public_key=public_key, signature=signature,
@@ -120,7 +121,7 @@ def test_host_executor_refuses_unowned_target(tmp_path, monkeypatch):
     if os.geteuid() == 0:
         pytest.skip("CI host executor test requires non-root account")
     real_uid = os.geteuid()
-    monkeypatch.setattr(host_executor.os, "geteuid", lambda: real_uid + 1)
+    monkeypatch.setattr("bamdeploy.host_executor.os.geteuid", lambda: real_uid + 1)
     with pytest.raises(HostExecutionError, match="owned"):
         execute_host_staging(
             manifest, allowed_site_roots=(allowed,), public_key=public_key, signature=signature,
