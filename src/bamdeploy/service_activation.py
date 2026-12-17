@@ -22,7 +22,7 @@ from bamdeploy.releases import (
     verify_release,
 )
 
-_UNIT = re.compile(r"^[A-Za-z0-9_.@-]+\\.service$")
+_UNIT = re.compile(r"^[A-Za-z0-9_.@-]+\.service$")
 
 
 class ServiceActivationError(ValueError):
