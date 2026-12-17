@@ -24,24 +24,24 @@ def create_build_plan(path: str | Path) -> dict[str, Any]:
             warnings.append("package.json is invalid; Node.js commands were not inferred.")
     if package_path.is_file() and package:
         if (root / "pnpm-lock.yaml").is_file():
-            install = "pnpm install --frozen-lockfile"
+            manager, install = "pnpm", "pnpm install --frozen-lockfile"
         elif (root / "yarn.lock").is_file():
-            install = "yarn install --immutable"
+            manager, install = "yarn", "yarn install --immutable"
         elif (root / "bun.lock").is_file() or (root / "bun.lockb").is_file():
-            install = "bun install --frozen-lockfile"
+            manager, install = "bun", "bun install --frozen-lockfile"
         elif (root / "package-lock.json").is_file() or (root / "npm-shrinkwrap.json").is_file():
-            install = "npm ci"
+            manager, install = "npm", "npm ci"
         else:
-            install = "npm install"
+            manager, install = "npm", "npm install"
             warnings.append("No Node.js lockfile found; reproducible dependency installation is not guaranteed.")
         steps.append({"phase": "dependencies", "command": install, "reason": "Node.js package manifest detected."})
         scripts = package.get("scripts", {})
         if isinstance(scripts, dict) and isinstance(scripts.get("build"), str):
-            steps.append({"phase": "build", "command": "npm run build",
-                          "reason": "A build script exists; replace with the package-manager equivalent if needed."})
+            steps.append({"phase": "build", "command": f"{manager} run build",
+                          "reason": "A build script exists in package.json."})
         if isinstance(scripts, dict) and isinstance(scripts.get("start"), str):
-            steps.append({"phase": "runtime", "command": "npm start",
-                          "reason": "A start script exists; use the selected package manager in production."})
+            steps.append({"phase": "runtime", "command": f"{manager} start" if manager in {"npm", "yarn"} else f"{manager} run start",
+                          "reason": "A start script exists in package.json."})
         if not isinstance(scripts, dict) or not scripts.get("build"):
             warnings.append("No package.json build script was declared.")
     composer_path = root / "composer.json"
