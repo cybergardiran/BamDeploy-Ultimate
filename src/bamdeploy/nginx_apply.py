@@ -5,6 +5,8 @@ approval flags. Existing configuration is backed up before replacement.
 """
 from __future__ import annotations
 
+# ruff: noqa: I001 -- keep stdlib import groups explicit.
+
 import os
 import shutil
 import stat
