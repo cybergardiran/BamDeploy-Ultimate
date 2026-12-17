@@ -138,17 +138,30 @@ def apply_systemd_unit(
         backup = SYSTEMD_UNIT_DIR / f".{unit_name}.bamdeploy-{stamp}-{uuid.uuid4().hex[:8]}.bak"
         shutil.copy2(unit_path, backup, follow_symlinks=False)
     temporary = SYSTEMD_UNIT_DIR / f".{unit_name}.{uuid.uuid4().hex}.tmp"
-    fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o644)
+    was_active: bool | None = None
+    unit_replaced = False
+    service_action_attempted = False
     try:
-        with os.fdopen(fd, "w", encoding="utf-8", newline="\n", closefd=False) as stream:
-            stream.write(rendered["config"])
-            stream.flush()
-            os.fsync(stream.fileno())
-    finally:
-        os.close(fd)
-    was_active = _run([systemctl, "is-active", "--quiet", unit_name], timeout=10).returncode == 0
-    try:
+        fd = os.open(
+            temporary,
+            os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0),
+            0o644,
+        )
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8", newline="\\n", closefd=False) as stream:
+                stream.write(rendered["config"])
+                stream.flush()
+                os.fsync(stream.fileno())
+        finally:
+            os.close(fd)
+
+        active_result = _run([systemctl, "is-active", "--quiet", unit_name], timeout=10)
+        if active_result.returncode not in (0, 3):
+            raise SystemdApplyError("Could not determine the current service state safely.")
+        was_active = active_result.returncode == 0
+
         os.replace(temporary, unit_path)
+        unit_replaced = True
         verified = _run([analyze, "verify", str(unit_path)], timeout=30)
         if verified.returncode != 0:
             raise SystemdApplyError("systemd-analyze verify rejected the candidate unit.")
@@ -156,6 +169,7 @@ def apply_systemd_unit(
         if reloaded.returncode != 0:
             raise SystemdApplyError("systemctl daemon-reload failed.")
         action = "restart" if was_active else "start"
+        service_action_attempted = True
         started = _run([systemctl, action, unit_name], timeout=60)
         if started.returncode != 0:
             raise SystemdApplyError(f"systemctl {action} failed.")
@@ -164,15 +178,49 @@ def apply_systemd_unit(
             if enabled.returncode != 0:
                 raise SystemdApplyError("systemctl enable failed.")
     except Exception as exc:
-        _restore(unit_path, backup)
-        _run([systemctl, "daemon-reload"], timeout=30)
-        if was_active:
-            _run([systemctl, "restart", unit_name], timeout=60)
-        else:
-            _run([systemctl, "stop", unit_name], timeout=30)
+        temporary_status = "not-needed"
+        restore_status = "not-needed"
+        manager_status = "not-run"
+        service_status = "not-run"
+        if temporary.exists() or temporary.is_symlink():
+            try:
+                temporary.unlink(missing_ok=True)
+                temporary_status = "passed"
+            except OSError:
+                temporary_status = "failed"
+
+        if unit_replaced:
+            try:
+                _restore(unit_path, backup)
+                restore_status = "passed"
+            except Exception:
+                restore_status = "failed"
+
+            if restore_status == "passed":
+                try:
+                    rollback_reload = _run([systemctl, "daemon-reload"], timeout=30)
+                    manager_status = "passed" if rollback_reload.returncode == 0 else "failed"
+                except SystemdApplyError:
+                    manager_status = "failed"
+
+                if manager_status == "passed" and service_action_attempted and was_active is not None:
+                    try:
+                        rollback_action = "restart" if was_active else "stop"
+                        rollback_service = _run(
+                            [systemctl, rollback_action, unit_name],
+                            timeout=60 if was_active else 30,
+                        )
+                        service_status = "passed" if rollback_service.returncode == 0 else "failed"
+                    except SystemdApplyError:
+                        service_status = "failed"
+
         raise SystemdApplyError(
-            f"Systemd change failed ({type(exc).__name__}); previous unit restored where possible."
+            f"Systemd change failed ({type(exc).__name__}); "
+            f"temporary_cleanup={temporary_status}, restore={restore_status}, "
+            f"manager_rollback={manager_status}, service_rollback={service_status}. "
+            "Inspect the unit and service state before retrying."
         ) from exc
+
     return {
         "mode": "systemd-applied", "applied": True, "unit_name": unit_name,
         "unit_path": str(unit_path), "backup_path": str(backup) if backup else None,
