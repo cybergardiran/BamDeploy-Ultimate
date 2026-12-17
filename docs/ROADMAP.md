@@ -32,7 +32,8 @@
 - [x] Hardened systemd service unit renderer (review-only; no unit writes, enable or restart)\n- [ ] systemd install/validation/reload adapter behind capability checks\n
 ## Phase 4 — data, domains and operations
 - [x] PostgreSQL custom-format backup and read-only archive listing verification (no restore or migration)
-- [ ] Database inventory, tested restore and backup-first migration workflow
+- [ ] Database inventory and backup-first migration workflow
+- [x] PostgreSQL restore into a new database only, explicit approval, no-overwrite semantics and disposable PostgreSQL 16 round-trip CI
 - [ ] DNS and certificate adapters
 - [x] Bounded filesystem backup and restore into a new destination (no DB backup yet)
 - [ ] Database backup/migration workflow, monitoring and centralized audit history
