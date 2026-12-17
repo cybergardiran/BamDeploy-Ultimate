@@ -9,6 +9,7 @@ from pathlib import Path
 from bamdeploy.archive import UnsafeArchiveError, inspect_zip
 from bamdeploy.backup import BackupError, create_filesystem_backup, restore_filesystem_backup
 from bamdeploy.capabilities import probe_host_capabilities
+from bamdeploy.database_migrate import MigrationError, migrate_postgresql_with_backup
 from bamdeploy.database import (
     DatabaseBackupError,
     backup_postgresql,
@@ -135,6 +136,17 @@ def main() -> int:
     verify_sig.add_argument("archive")
     verify_sig.add_argument("--public-key", required=True)
     verify_sig.add_argument("--signature", required=True)
+    pg_migrate = sub.add_parser("migrate-postgresql", help="Dry-run or apply a SQL migration only after a verified PostgreSQL backup")
+    pg_migrate.add_argument("migration", help="Reviewed UTF-8 .sql file")
+    pg_migrate.add_argument("backup_output", help="New absolute path for pre-migration custom-format backup")
+    pg_migrate.add_argument("--host", required=True)
+    pg_migrate.add_argument("--port", type=int, default=5432)
+    pg_migrate.add_argument("--username", required=True)
+    pg_migrate.add_argument("--database", required=True)
+    pg_migrate.add_argument("--timeout", type=int, default=1800)
+    pg_migrate.add_argument("--apply", action="store_true")
+    pg_migrate.add_argument("--approve-migration", action="store_true")
+    pg_migrate.add_argument("--actor", default="local-operator")
     pg_backup = sub.add_parser("backup-postgresql", help="Create a PostgreSQL custom-format backup using pg_dump")
     pg_backup.add_argument("output")
     pg_backup.add_argument("--host", required=True)
@@ -222,6 +234,20 @@ def main() -> int:
                 result = verify_archive_signature(args.archive, args.public_key, args.signature)
             write_report(result, None)
         except (SignatureError, OSError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
+        return 0
+
+    if args.command == "migrate-postgresql":
+        try:
+            result = migrate_postgresql_with_backup(
+                args.migration, args.backup_output, host=args.host,
+                port=args.port, username=args.username, database=args.database,
+                apply=args.apply, approve_migration=args.approve_migration,
+                timeout=args.timeout, actor=args.actor,
+            )
+            write_report(result, None)
+        except (MigrationError, DatabaseBackupError, OSError) as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
             return 2
         return 0
