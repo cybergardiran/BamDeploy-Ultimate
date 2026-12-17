@@ -17,6 +17,20 @@ class BackupError(ValueError):
     """Raised when a filesystem backup or restore is unsafe."""
 
 
+def _real_parent(value: Path) -> Path:
+    if not value.is_absolute():
+        raise BackupError("Destination parent must be an absolute path.")
+    current = Path(value.anchor)
+    for part in value.parts[1:]:
+        current /= part
+        if current.is_symlink():
+            raise BackupError("Destination parent contains a symlink component.")
+    resolved = value.resolve(strict=True)
+    if not resolved.is_dir():
+        raise BackupError("Destination parent must be a real directory.")
+    return resolved
+
+
 def _real_directory(value: str | Path) -> Path:
     raw = Path(value).expanduser()
     if not raw.is_absolute():
@@ -35,9 +49,10 @@ def _real_directory(value: str | Path) -> Path:
 def create_filesystem_backup(source: str | Path, destination: str | Path) -> dict:
     root = _real_directory(source)
     target = Path(destination).expanduser()
-    if not target.is_absolute() or target.exists() or target.is_symlink() or not target.parent.is_dir():
+    if not target.is_absolute() or target.exists() or target.is_symlink():
         raise BackupError("Backup destination must be a new absolute file in an existing directory.")
-    if target.parent.resolve() == root or root in target.parent.resolve().parents:
+    target_parent = _real_parent(target.parent)
+    if target_parent == root or root in target_parent.parents:
         raise BackupError("Backup archive must be outside the source tree.")
     temporary = target.parent / f".{target.name}.{uuid.uuid4().hex}.tmp"
     total = 0
@@ -79,13 +94,9 @@ def restore_filesystem_backup(backup: str | Path, destination: str | Path) -> di
     if archive.is_symlink() or not archive.is_file():
         raise BackupError("Backup must be an existing regular non-symlink file.")
     target = Path(destination).expanduser()
-    if not target.is_absolute() or target.exists() or target.is_symlink() or not target.parent.is_dir():
+    if not target.is_absolute() or target.exists() or target.is_symlink():
         raise BackupError("Restore destination must be a new absolute path in an existing directory.")
-    current = Path(target.anchor)
-    for part in target.parts[1:-1]:
-        current /= part
-        if current.is_symlink():
-            raise BackupError("Restore destination parent contains a symlink.")
+    _real_parent(target.parent)
     inspection = inspect_zip(str(archive))
     temporary = target.parent / f".{target.name}.{uuid.uuid4().hex}.restore"
     temporary.mkdir(mode=0o700)
