@@ -52,7 +52,7 @@ def inspect_runtime(path: str | Path) -> dict:
     if pyproject.is_file():
         text = _read_text(pyproject)
         if text:
-            match = re.search(r"(?m)^requires-python\\s*=\\s*['\"]([^'\"]+)['\"]", text)
+            match = re.search(r"(?m)^requires-python\s*=\s*['\"]([^'\"]+)['\"]", text)
             if match:
                 requirements.append({
                     "runtime": "Python",
