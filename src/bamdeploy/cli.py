@@ -9,6 +9,7 @@ from pathlib import Path
 from bamdeploy.archive import UnsafeArchiveError, inspect_zip
 from bamdeploy.capabilities import probe_host_capabilities
 from bamdeploy.deployment import DeploymentPlanError, create_deployment_plan
+from bamdeploy.operations import create_execution_manifest
 from bamdeploy.releases import (
     ReleaseError,
     activate_release,
@@ -47,6 +48,12 @@ def main() -> int:
     plan.add_argument("target")
     plan.add_argument("--release-id", required=True)
     plan.add_argument("--json", dest="output")
+    execution_plan = sub.add_parser("execution-plan", help="Create a typed review-only operation manifest; does not execute")
+    execution_plan.add_argument("source")
+    execution_plan.add_argument("target")
+    execution_plan.add_argument("--release-id", required=True)
+    execution_plan.add_argument("--archive", required=True)
+    execution_plan.add_argument("--json", dest="output")
     init_release = sub.add_parser("release-init", help="Create releases/shared directories without deleting data")
     init_release.add_argument("site_root")
     stage = sub.add_parser("release-stage", help="Safely extract a ZIP into a new inactive release")
@@ -89,7 +96,9 @@ def main() -> int:
         return 0
 
     try:
-        if args.command == "release-stage":
+        if args.command == "execution-plan":
+            write_report(create_execution_manifest(args.source, args.target, args.release_id, args.archive), args.output)
+        elif args.command == "release-stage":
             write_report(stage_release_from_zip(args.site_root, args.archive, args.release_id), None)
         elif args.command == "release-init":
             write_report(initialize_release_layout(args.site_root), None)
