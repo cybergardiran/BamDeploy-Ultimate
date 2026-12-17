@@ -15,6 +15,7 @@
 - The archive must be a regular file located inside that sandbox. The manifest target is remapped to `sandbox-root/site`.
 - Only layout initialization, inactive ZIP staging and integrity verification are executable. Activation and all later operations are reported as not executed.
 - Audit records contain operation metadata and outcome, not project file contents or environment values; the JSONL file is created with restrictive permissions.
+- The executor can verify a detached Ed25519 signature before staging; `--require-signature` makes a trusted public key and signature mandatory. The public key must be pinned/distributed out-of-band.
 - This is not a privilege-separated or production deployment executor. Do not point it at a live site.
 
 ## Requirements for future privileged execution
