@@ -86,6 +86,20 @@ def main() -> int:
     sandbox_exec.add_argument("--public-key", help="Out-of-band trusted Ed25519 public key")
     sandbox_exec.add_argument("--signature", help="Detached signature for the staged ZIP")
     sandbox_exec.add_argument("--require-signature", action="store_true", help="Require a valid detached signature before staging")
+    deploy_zip = sub.add_parser("deploy-zip", help="One-command signed ZIP staging; dry-run by default, explicit approval required to mutate")
+    deploy_zip.add_argument("source", help="Project source directory used to validate the deployment plan")
+    deploy_zip.add_argument("target", help="Existing site root inside an approved site-root allowlist")
+    deploy_zip.add_argument("archive", help="Signed ZIP release artifact")
+    deploy_zip.add_argument("--release-id", required=True)
+    deploy_zip.add_argument("--allowed-site-root", action="append", required=True, help="Pre-approved existing site root; repeat as needed")
+    deploy_zip.add_argument("--public-key", required=True, help="Out-of-band trusted Ed25519 public key")
+    deploy_zip.add_argument("--signature", required=True, help="Detached signature for the ZIP artifact")
+    deploy_zip.add_argument("--apply", action="store_true", help="Stage and verify the release")
+    deploy_zip.add_argument("--approve-mutations", action="store_true", help="Explicitly approve filesystem mutations")
+    deploy_zip.add_argument("--activate", action="store_true", help="Activate only with an explicit health URL and rollback target")
+    deploy_zip.add_argument("--health-url", help="Explicit HTTP(S) readiness endpoint; required with --activate")
+    deploy_zip.add_argument("--health-timeout", type=float, default=5.0)
+    deploy_zip.add_argument("--actor", default="local-operator")
     host_exec = sub.add_parser("host-stage", help="Dry-run or deploy a signed release; supports root with allowlist, approval and health-guarded activation")
     host_exec.add_argument("manifest", help="JSON file produced by execution-plan")
     host_exec.add_argument("--allowed-site-root", action="append", required=True, help="Pre-approved existing site root; repeat as needed")
@@ -368,7 +382,16 @@ def main() -> int:
         return 0
 
     try:
-        if args.command == "host-stage":
+        if args.command == "deploy-zip":
+            manifest = create_execution_manifest(args.source, args.target, args.release_id, args.archive)
+            write_report(execute_host_staging(
+                manifest, allowed_site_roots=tuple(args.allowed_site_root),
+                public_key=args.public_key, signature=args.signature,
+                apply=args.apply, approve_mutations=args.approve_mutations,
+                activate=args.activate, health_url=args.health_url,
+                health_timeout=args.health_timeout, actor=args.actor,
+            ), None)
+        elif args.command == "host-stage":
             manifest_path = Path(args.manifest)
             if manifest_path.is_symlink() or not manifest_path.is_file():
                 raise HostExecutionError("Manifest must be an existing regular, non-symlink file.")
