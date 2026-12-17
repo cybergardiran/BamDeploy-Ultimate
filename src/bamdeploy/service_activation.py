@@ -164,7 +164,7 @@ def activate_release_with_systemd(
         raise ServiceActivationError(
             f"Readiness window expired; last service/HTTP probe did not pass (HTTP {last_health.get('status', 0)})."
         )
-    except Exception as exc:  # noqa: BLE001 - any post-switch failure must trigger rollback
+    except Exception as exc:
         rollback_status = "not-attempted"
         service_rollback_status = "not-attempted"
         try:
