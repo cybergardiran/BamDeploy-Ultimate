@@ -14,7 +14,8 @@
 - [x] Runtime constraint inspection for Node.js, Python, PHP and Ruby
 - [x] Lockfile and runtime-manager file discovery (metadata only)
 - [x] Detect / plan / support matrix
-- [x] Review-only framework dependency/build recipe suggestions for Node.js, Composer/PHP and Python\n- [ ] Human-readable guided deployment workflow
+- [x] Review-only framework dependency/build recipe suggestions for Node.js, Composer/PHP and Python
+- [ ] Human-readable guided deployment workflow
 
 ## Phase 3 — controlled deployment engine
 - [x] Non-mutating deployment plan and target/release-ID validation
