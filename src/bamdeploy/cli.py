@@ -30,10 +30,16 @@ def main() -> int:
         command = sub.add_parser(name, help=help_text)
         command.add_argument("path")
         command.add_argument("--json", dest="output")
+    sub.add_parser("tui", help="Launch the interactive terminal inspector")
     archive = sub.add_parser("inspect-zip", help="Inspect ZIP without extracting")
     archive.add_argument("path")
     archive.add_argument("--json", dest="output")
     args = parser.parse_args()
+
+    if args.command == "tui":
+        from bamdeploy.tui import main as tui_main
+        tui_main()
+        return 0
 
     try:
         if args.command == "scan":
