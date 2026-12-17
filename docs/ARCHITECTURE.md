@@ -1,19 +1,31 @@
 # Architecture
 
-## Implemented foundation
+## Implemented components
 
 - `scanner.py`: read-only filesystem evidence collection and conservative stack identification.
-- `archive.py`: ZIP metadata inspection and rejection of unsafe archive properties. It does not extract.
-- `cli.py`: argument parsing and JSON reporting only.
+- `runtime.py`: declared runtime constraints from project metadata; it does not assert installed runtime versions.
+- `archive.py`: ZIP metadata validation and bounded extraction safeguards.
+- `deployment.py`: non-mutating deployment plan and protected-target validation.
+- `releases.py`: release/shared layout, inactive release staging, atomic current-symlink activation, guarded rollback and health-check-gated activation.
+- `integrity.py`: source and per-file SHA-256 manifests with drift verification. The manifest is stored with the release and is not a trusted publisher signature.
+- `shared.py`: explicit links to pre-existing shared paths; no implicit copy, move or deletion.
+- `health.py`: bounded HTTP(S) health checks without redirect following.
+- `capabilities.py`: read-only host presence/version probes for systemd, Nginx, Apache and PHP-FPM.
+- `cli.py` and `tui.py`: command-line and Textual interfaces.
 
-The CLI does not invoke package managers, shell commands, service managers, database clients or web-server tools.
+## Safety boundaries
+
+The host doctor invokes only fixed version arguments using argument arrays, no shell, and a short timeout. It does not inspect or change web-server configuration, enable/disable/restart services, install packages, change firewall rules, or access databases.
+
+Release staging does not execute project code or package-manager scripts. Activation changes only the release pointer after validating the staged release. The HTTP health-check primitive does not restart services and cannot establish full application readiness by itself.
 
 ## Planned architecture
 
-1. Inventory — read-only host and project capability inventory.
-2. Analysis — manifests, lockfiles, runtime constraints and confidence-scored detection.
-3. Plan — declarative deployment plan with preconditions and impact summary.
-4. Executor — narrow operation adapters, privilege separation, audit trail and rollback hooks.
-5. Adapters — systemd, Nginx/Apache, DirectAdmin, database and certificate integrations.
+1. **Inventory** — extend read-only host/project inventory and explicit support matrix.
+2. **Analysis** — lockfile/runtime-manager analysis and confidence-scored detection.
+3. **Plan** — declarative deployment plan with preconditions, backup requirements and impact summary.
+4. **Executor** — typed operations, least-privilege helper, audit trail and approval gates.
+5. **Adapters** — service-aware systemd, Nginx/Apache, DirectAdmin, database and certificate integrations.
+6. **Operations** — backup/restore, monitoring, retention and signed release provenance.
 
-The executor must never accept arbitrary shell text from project metadata. Operations must be typed, validated and allowlisted.
+The executor must never accept arbitrary shell text from project metadata. Operations must be typed, validated and allowlisted. DirectAdmin support must use verified official interfaces rather than inferred filesystem edits.
