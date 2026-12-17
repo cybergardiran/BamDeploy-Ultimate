@@ -27,7 +27,7 @@
 - [x] Nginx static/proxy/PHP-FPM configuration renderer and nginx -t integration test
 - [x] Hardened systemd unit renderer
 - [x] Root-capable host executor with explicit site-root allowlist, trusted artifact signature, dry-run default, approval gate, non-root ownership check, deployment lock and redacted audit log
-- [ ] Immutable release content policy
+- [x] Permission-based release sealing for verified releases (not kernel-enforced immutability)
 - [x] Host-side activation gate requiring verified prior release, explicit health URL and automatic rollback on failed readiness check
 - [ ] Service-aware readiness windows coordinated with release activation and service restart
 - [x] Nginx install/validate/reload adapter: root-only, dry-run default, explicit approval, backup/restore and nginx -t before reload
