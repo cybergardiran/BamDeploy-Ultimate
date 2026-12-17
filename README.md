@@ -12,8 +12,9 @@ Safety-first Linux project inspection and controlled release-staging primitives.
 - Release/shared layout, atomic activation and guarded manual rollback primitives.
 - Explicit shared-file and shared-directory symlinks for staged releases; no automatic copying or deletion.
 - SHA-256 source-archive and per-file manifests, with a verifier that detects missing, extra, modified files and unsafe symlinks.
+- HTTP health-guarded activation: verifies the staged release, requires a prior active release, checks an explicit endpoint, and automatically rolls back on unhealthy responses.
 
-**Not implemented:** end-to-end production server orchestration, privileged server changes, database migration workflow, DNS/TLS automation, health-check-driven automatic rollback, backup/restore and DirectAdmin integration. Do not use this milestone to deploy production workloads.
+**Not implemented:** end-to-end production server orchestration, privileged server changes, database migration workflow, DNS/TLS automation, service-aware production health orchestration and service adapters, backup/restore and DirectAdmin integration. Do not use this milestone to deploy production workloads.
 
 ## Requirements
 
@@ -42,10 +43,12 @@ bamdeploy release-verify /var/www/example.com build-002
 # After intentionally preparing persistent data under shared/:
 bamdeploy release-link-shared /var/www/example.com build-002 --path .env --path storage --path public/uploads
 bamdeploy release-activate /var/www/example.com build-002
+# Or activate with a health check and automatic rollback (requires an existing active release):
+bamdeploy release-health-activate /var/www/example.com build-002 --url https://example.com/health --timeout 5
 bamdeploy release-rollback /var/www/example.com --expected-current build-002 --previous build-001
 bamdeploy tui
 ```
 
-Scanning reads metadata only. It does not execute project code, invoke package managers or install runtimes. ZIP inspection is read-only. release-stage extracts only validated regular files into a brand-new inactive release and writes a SHA-256 manifest for the source ZIP and extracted files; it never activates the release or executes project code. release-verify detects file drift and permits only symlinks resolving inside shared/. The manifest is stored with the release, so it is not a publisher signature and cannot authenticate a maliciously replaced manifest. release-link-shared creates links only for explicitly named paths that already exist under shared/; it refuses existing release paths and symlink components, and never copies, moves or deletes persistent data. Populate shared/ deliberately before linking, and verify application-specific storage paths before activation. Runtime constraints are reported as declarations, not verified installed versions.
+Scanning reads metadata only. It does not execute project code, invoke package managers or install runtimes. ZIP inspection is read-only. release-stage extracts only validated regular files into a brand-new inactive release and writes a SHA-256 manifest for the source ZIP and extracted files; it never activates the release or executes project code. release-verify detects file drift and permits only symlinks resolving inside shared/. release-health-activate verifies the staged release, atomically switches current, checks the explicit HTTP(S) endpoint without following redirects, and restores the previous release on a failed check. It requires an already active release; it does not restart services, modify web-server configuration, or guarantee application-level correctness. The manifest is stored with the release, so it is not a publisher signature and cannot authenticate a maliciously replaced manifest. release-link-shared creates links only for explicitly named paths that already exist under shared/; it refuses existing release paths and symlink components, and never copies, moves or deletes persistent data. Populate shared/ deliberately before linking, and verify application-specific storage paths before activation. Runtime constraints are reported as declarations, not verified installed versions.
 
 See [Architecture](docs/ARCHITECTURE.md), [Security](docs/SECURITY.md), and [Roadmap](docs/ROADMAP.md).
