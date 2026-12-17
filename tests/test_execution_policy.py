@@ -84,3 +84,40 @@ def test_rejects_symlink_component_in_target(tmp_path):
     _redigest(manifest)
     with pytest.raises(ExecutionPolicyError, match="symlink"):
         validate_review_manifest(manifest)
+
+
+
+def _rebuild_operation_id(operation):
+    import hashlib
+
+    raw = json.dumps(
+        {"kind": operation["kind"], "parameters": operation["parameters"]},
+        sort_keys=True,
+        separators=(",", ":"),
+    ).encode()
+    operation["operation_id"] = hashlib.sha256(raw).hexdigest()[:16]
+
+
+def test_rejects_rehashed_manifest_with_noncanonical_initialize_target(tmp_path):
+    manifest = _manifest(tmp_path)
+    manifest["operations"][0]["parameters"]["site_root"] = str(tmp_path / "other")
+    _rebuild_operation_id(manifest["operations"][0])
+    _redigest(manifest)
+    with pytest.raises(ExecutionPolicyError, match="canonical deployment plan"):
+        validate_review_manifest(manifest)
+
+
+def test_rejects_rehashed_manifest_with_weakened_operation_approval(tmp_path):
+    manifest = _manifest(tmp_path)
+    manifest["operations"][0]["approval_required"] = False
+    _redigest(manifest)
+    with pytest.raises(ExecutionPolicyError, match="mutation/approval flags"):
+        validate_review_manifest(manifest)
+
+
+def test_rejects_noncanonical_traversal_path_even_when_digest_is_rebuilt(tmp_path):
+    manifest = _manifest(tmp_path)
+    manifest["target"] = str(tmp_path / "sites" / ".." / "sites" / "example")
+    _redigest(manifest)
+    with pytest.raises(ExecutionPolicyError, match="canonical absolute paths"):
+        validate_review_manifest(manifest)
