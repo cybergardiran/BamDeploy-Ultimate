@@ -35,7 +35,12 @@ ruff check .
 ## CLI
 
 ```bash
-bamdeploy doctor  # read-only host capability report\nbamdeploy execution-plan /path/to/project /var/www/example.com --release-id build-001 --archive /path/to/site.zip\nbamdeploy scan /path/to/project
+bamdeploy doctor  # read-only host capability report
+bamdeploy keygen --private-key ./signing/private.pem --public-key ./signing/public.pem
+bamdeploy sign-archive ./release.zip --private-key ./signing/private.pem --signature ./release.zip.sig
+bamdeploy verify-signature ./release.zip --public-key ./signing/public.pem --signature ./release.zip.sig
+bamdeploy execution-plan /path/to/project /var/www/example.com --release-id build-001 --archive /path/to/site.zip
+bamdeploy scan /path/to/project
 bamdeploy runtime /path/to/project
 bamdeploy inspect-zip /path/to/archive.zip
 bamdeploy plan /path/to/project /var/www/example.com --release-id build-001
@@ -53,4 +58,6 @@ bamdeploy tui
 
 Scanning reads metadata only. It does not execute project code, invoke package managers or install runtimes. ZIP inspection is read-only. release-stage extracts only validated regular files into a brand-new inactive release and writes a SHA-256 manifest for the source ZIP and extracted files; it never activates the release or executes project code. release-verify detects file drift and permits only symlinks resolving inside shared/. release-health-activate verifies the staged release, atomically switches current, checks the explicit HTTP(S) endpoint without following redirects, and restores the previous release on a failed check. It requires an already active release; it does not restart services, modify web-server configuration, or guarantee application-level correctness. The manifest is stored with the release, so it is not a publisher signature and cannot authenticate a maliciously replaced manifest. release-link-shared creates links only for explicitly named paths that already exist under shared/; it refuses existing release paths and symlink components, and never copies, moves or deletes persistent data. Populate shared/ deliberately before linking, and verify application-specific storage paths before activation. Runtime constraints are reported as declarations, not verified installed versions.
 
-The sandbox executor requires an existing real directory as its root. It maps the manifest target to `sandbox-root/site`, logs only operation metadata (not file contents or environment values) to `.bamdeploy/audit.jsonl`, and does not execute activation, health checks, build scripts, shell commands, service changes or database operations.\n\nSee [Architecture](docs/ARCHITECTURE.md), [Security](docs/SECURITY.md), and [Roadmap](docs/ROADMAP.md).
+Artifact signing uses Ed25519 detached signatures; the public key must be trusted out-of-band and signature verification is not yet mandatory during staging. The sandbox executor requires an existing real directory as its root. It maps the manifest target to `sandbox-root/site`, logs only operation metadata (not file contents or environment values) to `.bamdeploy/audit.jsonl`, and does not execute activation, health checks, build scripts, shell commands, service changes or database operations.
+
+See [Architecture](docs/ARCHITECTURE.md), [Security](docs/SECURITY.md), and [Roadmap](docs/ROADMAP.md).
