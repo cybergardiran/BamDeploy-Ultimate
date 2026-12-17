@@ -108,6 +108,8 @@ def apply_nginx_site(
     if link_path.is_symlink() and os.readlink(link_path) != f"../sites-available/{hostname}":
         raise NginxApplyError("Enabled-site symlink points somewhere else; refusing to replace it.")
     existed = config_path.is_file()
+    if link_path.is_symlink() and not existed:
+        raise NginxApplyError("Enabled-site symlink is dangling; repair it manually before deployment.")
     if existed and not replace_existing:
         raise NginxApplyError("Nginx config already exists; use --replace-existing to back it up and replace it.")
     plan = {
