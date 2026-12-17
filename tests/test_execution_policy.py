@@ -60,7 +60,7 @@ def test_rejects_duplicate_operation_ids(tmp_path):
 
 def test_rejects_mutation_without_approval(tmp_path):
     manifest = _manifest(tmp_path)
-    manifest["operations"][0]["approval_required"] = False
+    manifest["operations"][0]["mutates_state"] = False
     _redigest(manifest)
     with pytest.raises(ExecutionPolicyError, match="approval"):
         validate_review_manifest(manifest)
@@ -118,6 +118,8 @@ def test_rejects_rehashed_manifest_with_weakened_operation_approval(tmp_path):
 def test_rejects_noncanonical_traversal_path_even_when_digest_is_rebuilt(tmp_path):
     manifest = _manifest(tmp_path)
     manifest["target"] = str(tmp_path / "sites" / ".." / "sites" / "example")
+    manifest["operations"][1]["parameters"]["site_root"] = manifest["target"]
+    _rebuild_operation_id(manifest["operations"][1])
     _redigest(manifest)
     with pytest.raises(ExecutionPolicyError, match="canonical absolute paths"):
         validate_review_manifest(manifest)
