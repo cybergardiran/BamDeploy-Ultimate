@@ -10,6 +10,7 @@ from bamdeploy.archive import UnsafeArchiveError, inspect_zip
 from bamdeploy.backup import BackupError, create_filesystem_backup, restore_filesystem_backup
 from bamdeploy.capabilities import probe_host_capabilities
 from bamdeploy.deployment import DeploymentPlanError, create_deployment_plan
+from bamdeploy.database import DatabaseBackupError, backup_postgresql, verify_postgresql_backup
 from bamdeploy.executor import SandboxExecutionError, execute_sandbox_manifest
 from bamdeploy.operations import create_execution_manifest
 from bamdeploy.releases import (
@@ -106,6 +107,16 @@ def main() -> int:
     verify_sig.add_argument("archive")
     verify_sig.add_argument("--public-key", required=True)
     verify_sig.add_argument("--signature", required=True)
+    pg_backup = sub.add_parser("backup-postgresql", help="Create a PostgreSQL custom-format backup using pg_dump")
+    pg_backup.add_argument("output")
+    pg_backup.add_argument("--host", required=True)
+    pg_backup.add_argument("--port", type=int, default=5432)
+    pg_backup.add_argument("--username", required=True)
+    pg_backup.add_argument("--database", required=True)
+    pg_backup.add_argument("--timeout", type=int, default=1800)
+    pg_verify = sub.add_parser("verify-postgresql-backup", help="Read-only archive listing check using pg_restore --list")
+    pg_verify.add_argument("backup")
+    pg_verify.add_argument("--timeout", type=int, default=120)
     backup = sub.add_parser("backup-files", help="Create a verified bounded ZIP backup of a filesystem tree (no databases)")
     backup.add_argument("source")
     backup.add_argument("destination")
@@ -129,6 +140,23 @@ def main() -> int:
                 result = verify_archive_signature(args.archive, args.public_key, args.signature)
             write_report(result, None)
         except (SignatureError, OSError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
+        return 0
+
+    if args.command == "backup-postgresql":
+        try:
+            result = backup_postgresql(args.output, host=args.host, port=args.port, username=args.username, database=args.database, timeout=args.timeout)
+            write_report(result, None)
+        except (DatabaseBackupError, OSError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
+        return 0
+
+    if args.command == "verify-postgresql-backup":
+        try:
+            write_report(verify_postgresql_backup(args.backup, timeout=args.timeout), None)
+        except (DatabaseBackupError, OSError) as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
             return 2
         return 0
