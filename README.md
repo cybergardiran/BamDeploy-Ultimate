@@ -41,7 +41,7 @@ bamdeploy backup-files /path/to/data /secure/backups/data.zip
 bamdeploy restore-files /secure/backups/data.zip /path/to/new-restore
 bamdeploy doctor  # read-only host capability report
 bamdeploy nginx-config shop.example.com /var/www/shop.example.com/current/public
-bamdeploy systemd-unit catalog.service --user catalog --group catalog --working-directory /var/www/catalog/current --executable /usr/bin/node --arg server.js --arg --port=3100 --read-write-path /var/www/catalog/current/storage --environment-file /etc/bamdeploy/env/catalog/app.env
+bamdeploy systemd-unit catalog.service --user catalog --group catalog --working-directory /var/www/catalog/current --executable /usr/bin/node --arg server.js --arg=--port=3100 --read-write-path /var/www/catalog/shared/storage --environment-file /etc/bamdeploy/env/catalog/app.env
 bamdeploy nginx-config app.example.com /var/www/app.example.com/current/public --mode proxy --upstream-port 3000
 bamdeploy nginx-config cms.example.com /var/www/cms.example.com/current/public --mode php-fpm --php-socket /run/php/php8.3-fpm.sock
 bamdeploy keygen --private-key ./signing/private.pem --public-key ./signing/public.pem
