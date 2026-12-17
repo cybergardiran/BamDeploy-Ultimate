@@ -11,6 +11,7 @@ import os
 import stat
 from pathlib import Path
 
+from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
 
@@ -125,7 +126,7 @@ def verify_archive_signature(archive: str | Path, public_key_path: str | Path, s
         signature = base64.b64decode(envelope["signature"], validate=True)
         message = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
         key.verify(signature, message)
-    except (ValueError, TypeError) as exc:
+    except (ValueError, TypeError, InvalidSignature) as exc:
         raise SignatureError("Detached signature is malformed or invalid.") from exc
     return {"valid": True, "algorithm": "Ed25519", "artifact": archive_path.name,
             "size": size, "sha256": digest}
