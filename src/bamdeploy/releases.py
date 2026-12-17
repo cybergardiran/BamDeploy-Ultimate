@@ -7,8 +7,12 @@ from __future__ import annotations
 
 import os
 import re
+import shutil
 import uuid
+from zipfile import BadZipFile
 from pathlib import Path
+
+from bamdeploy.archive import UnsafeArchiveError, extract_zip_bounded
 
 _RELEASE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 _PROTECTED = {Path("/etc"), Path("/usr"), Path("/var"), Path("/home"), Path("/root")}
@@ -102,6 +106,39 @@ def _atomic_switch(current: Path, release_id: str) -> None:
     except BaseException:
         temporary.unlink(missing_ok=True)
         raise
+
+
+def stage_release_from_zip(
+    site_root: str | Path, archive_path: str | Path, release_id: str
+) -> dict[str, str | int | bool]:
+    """Safely extract a ZIP into a new, inactive release directory."""
+    release_id = _release_id(release_id)
+    root = _site_root(site_root)
+    releases, _shared, _current = _validate_layout(root)
+    source = Path(archive_path).expanduser()
+    if source.is_symlink() or not source.is_file():
+        raise ReleaseError("Archive must be an existing regular file, not a symlink.")
+    destination = releases / release_id
+    if destination.exists() or destination.is_symlink():
+        raise ReleaseError("Release destination already exists; existing releases are never overwritten.")
+
+    destination.mkdir(mode=0o755)
+    try:
+        result = extract_zip_bounded(str(source), str(destination))
+    except (OSError, ValueError, BadZipFile, UnsafeArchiveError) as exc:
+        # This directory was created by this call; never remove a pre-existing release.
+        if destination.is_dir() and not destination.is_symlink():
+            shutil.rmtree(destination)
+        raise ReleaseError(f"Release staging failed: {exc}") from exc
+
+    return {
+        "release_id": release_id,
+        "path": str(destination),
+        "files": result["files"],
+        "bytes": result["bytes"],
+        "active": False,
+        "executed": False,
+    }
 
 
 def activate_release(site_root: str | Path, release_id: str) -> dict[str, str | None]:
