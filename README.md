@@ -1,16 +1,16 @@
 # BamDeploy Ultimate
 
-Safety-first Linux project inspection and deployment automation. The project is delivered in verified phases; current features are inspection-only.
+Safety-first Linux project inspection and controlled release-staging primitives. The project is delivered in verified phases; this milestone does not perform a full production deployment.
 
-## Current milestone: 0.2.0 — analysis and terminal UI
+## Current milestone: 0.2.0 — analysis, safe staging and release primitives
 
 - Read-only stack detection for common project manifests and framework dependencies.
 - Declared runtime constraints from Node, Python, PHP and Ruby metadata.
 - Interactive Textual terminal inspector.
 - ZIP safety inspection and bounded extraction into a new inactive release.
-- JSON reports, unit tests and GitHub Actions CI.
+- JSON reports, unit tests and GitHub Actions CI.\n- Release/shared layout, atomic activation and guarded manual rollback primitives.\n- Bounded ZIP extraction into a new inactive release; staging never activates or executes the application.
 
-**Not implemented:** production server orchestration, privileged server changes, database migrations, DNS/TLS automation, health-check automation, backup/restore and DirectAdmin integration. Do not use this milestone to deploy production workloads.
+**Not implemented:** end-to-end production server orchestration, privileged server changes, database migration workflow, DNS/TLS automation, health-check-driven automatic rollback, backup/restore and DirectAdmin integration. Do not use this milestone to deploy production workloads.
 
 ## Requirements
 
