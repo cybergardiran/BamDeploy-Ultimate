@@ -43,7 +43,7 @@
 - [ ] Database inventory and cross-engine migration orchestration
 - [x] Read-only TLS certificate, hostname/trust and expiry inspection CLI
 - [ ] DNS and certificate issuance/renewal adapters
-- [ ] Monitoring and centralized audit history
+- [x] One-shot read-only systemd service and HTTP health monitor (no history, alerting or scheduler)\n- [ ] Monitoring history, alerting and centralized audit history
 - [ ] DirectAdmin adapter through verified official interfaces only
 
 ## Phase 5 — release hardening and delivery
