@@ -75,8 +75,8 @@ def _audit(audit_path: Path, record: dict) -> None:
     fd = os.open(audit_path, flags, 0o600)
     try:
         info = os.fstat(fd)
-        if not stat.S_ISREG(info.st_mode):
-            raise SandboxExecutionError("Audit destination is not a regular file.")
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+            raise SandboxExecutionError("Audit destination must be a regular file without hard links.")
         os.fchmod(fd, 0o600)
         fcntl.flock(fd, fcntl.LOCK_EX)
         data = (json.dumps(record, sort_keys=True, separators=(",", ":")) + "\n").encode()
@@ -122,6 +122,8 @@ def execute_sandbox_manifest(
         raise SandboxExecutionError("Manifest does not specify an archive.")
     archive_path = Path(archive_value).expanduser()
     archive_relative = _inside(archive_path, root)
+    if archive_relative.parts[0] in {"site", ".bamdeploy"}:
+        raise SandboxExecutionError("Archive must be outside the managed site and audit directories.")
     site_root = root / "site"
     if site_root.is_symlink():
         raise SandboxExecutionError("Sandbox site path cannot be a symlink.")
