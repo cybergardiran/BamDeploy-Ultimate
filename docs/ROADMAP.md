@@ -29,7 +29,7 @@
 - [x] Root-capable host executor with explicit site-root allowlist, trusted artifact signature, dry-run default, approval gate, non-root ownership check, deployment lock and redacted audit log
 - [x] Permission-based release sealing for verified releases (not kernel-enforced immutability)
 - [x] Host-side activation gate requiring verified prior release, explicit health URL and automatic rollback on failed readiness check
-- [ ] Service-aware readiness windows coordinated with release activation and service restart
+- [x] Service-aware readiness windows coordinated with release activation and service restart (automated mocked tests; VPS validation still pending)
 - [x] Nginx install/validate/reload adapter: root-only, dry-run default, explicit approval, backup/restore and nginx -t before reload
 - [x] systemd live adapter with dry-run default, root/approval gates, non-root service account, unit verification, backup and rollback path (mocked failure-path CI tests)
 - [ ] systemd adapter validation on disposable Ubuntu VPS with real start/restart and rollback
