@@ -10,7 +10,7 @@
 ## Phase 2 — analysis and TUI
 - [x] Textual terminal UI
 - [x] Runtime constraint inspection for Node.js, Python, PHP and Ruby metadata
-- [ ] Lockfile and runtime-manager analysis
+- [x] Read-only lockfile and runtime-manager file discovery (metadata presence only; no dependency resolution)
 - [ ] Explicit detect / plan / deploy support matrix
 - [ ] Human-readable deployment plan; no server mutation yet
 
