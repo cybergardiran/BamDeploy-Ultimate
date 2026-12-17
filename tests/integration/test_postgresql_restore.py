@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from pathlib import Path
 import os
 import subprocess
 import uuid
@@ -29,7 +28,7 @@ def _psql(host: str, port: int, username: str, database: str, sql: str) -> str:
     return result.stdout.strip()
 
 
-def test_real_postgresql_backup_and_restore_into_new_database(tmp_path: Path):
+def test_real_postgresql_backup_and_restore_into_new_database(tmp_path):
     host = os.environ.get("PGHOST", "127.0.0.1")
     port = int(os.environ.get("PGPORT", "5432"))
     username = os.environ.get("PGUSER", "postgres")
