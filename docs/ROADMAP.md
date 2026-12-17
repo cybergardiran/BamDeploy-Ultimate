@@ -16,7 +16,8 @@
 
 ## Phase 3 — controlled deployment engine
 - [x] Non-mutating deployment plan and target/release-ID validation
-- [ ] Immutable releases and atomic current symlink (implementation committed; CI matrix pending)
+- [x] Release/shared directory layout and atomic current symlink activation (unit tests pass on Python 3.11–3.13)
+- [ ] Safe source staging and immutable release content
 - [ ] Shared persistent storage handling
 - [ ] Health checks and rollback
 - [ ] systemd and web-server adapters behind capability checks
