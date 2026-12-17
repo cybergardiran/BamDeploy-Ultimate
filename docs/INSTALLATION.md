@@ -96,3 +96,14 @@ Do not run release commands against a live site until the target layout, ownersh
 ## Uninstall
 
 Remove the isolated checkout and virtual environment only after confirming that no site or operator workflow depends on them. The package does not install a system service or write to system directories.
+
+## Seal a verified release
+
+After staging, linking explicitly prepared persistent paths under `shared/`, and verifying the release, an operator may remove write permission bits from the release tree:
+
+```bash
+bamdeploy release-verify /var/www/example.com build-002
+bamdeploy release-seal /var/www/example.com build-002
+```
+
+The command refuses a release that fails its SHA-256 integrity check. It removes write bits from regular files and directories under the release, but deliberately does not follow or change shared-data symlinks. This is a defense against accidental writes, not kernel-enforced immutability: an account with sufficient ownership/privileges can change permissions again. Applications must write persistent runtime data only through explicitly linked shared paths.
