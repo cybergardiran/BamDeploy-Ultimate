@@ -93,9 +93,22 @@ def apply_systemd_unit(
         grp.getgrnam(group)
     except KeyError as exc:
         raise SystemdApplyError("The configured non-root service account/group must already exist.") from exc
-    executable_path = Path(executable)
-    if executable_path.is_symlink() or not executable_path.is_file() or not os.access(executable_path, os.X_OK):
-        raise SystemdApplyError("Service executable must be an existing executable non-symlink file.")
+    try:
+        executable_path = Path(executable).resolve(strict=True)
+    except OSError as exc:
+        raise SystemdApplyError("Service executable must resolve to an existing file.") from exc
+    if (
+        not executable_path.is_file()
+        or not os.access(executable_path, os.X_OK)
+        or executable_path.stat().st_uid != 0
+        or stat.S_IMODE(executable_path.stat().st_mode) & 0o022
+    ):
+        raise SystemdApplyError("Resolved service executable must be root-owned, executable and not group/world-writable.")
+    rendered = render_systemd_unit(
+        unit_name, user=user, group=group, working_directory=working_directory,
+        executable=str(executable_path), arguments=arguments,
+        read_write_paths=read_write_paths, environment_file=environment_file,
+    )
     workdir = Path(working_directory)
     if not workdir.is_absolute() or workdir.name != "current" or not workdir.is_symlink():
         raise SystemdApplyError("Working directory must be the managed current/ release symlink.")
