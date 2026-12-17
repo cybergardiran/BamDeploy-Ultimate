@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 from bamdeploy.archive import UnsafeArchiveError, inspect_zip
+from bamdeploy.deployment import DeploymentPlanError, create_deployment_plan
 from bamdeploy.runtime import inspect_runtime
 from bamdeploy.scanner import scan_project
 
@@ -30,6 +31,11 @@ def main() -> int:
         command = sub.add_parser(name, help=help_text)
         command.add_argument("path")
         command.add_argument("--json", dest="output")
+    plan = sub.add_parser("plan", help="Create a non-mutating deployment plan")
+    plan.add_argument("source")
+    plan.add_argument("target")
+    plan.add_argument("--release-id", required=True)
+    plan.add_argument("--json", dest="output")
     sub.add_parser("tui", help="Launch the interactive terminal inspector")
     archive = sub.add_parser("inspect-zip", help="Inspect ZIP without extracting")
     archive.add_argument("path")
@@ -46,9 +52,11 @@ def main() -> int:
             write_report(scan_project(args.path), args.output)
         elif args.command == "runtime":
             write_report(inspect_runtime(args.path), args.output)
+        elif args.command == "plan":
+            write_report(create_deployment_plan(args.source, args.target, args.release_id), args.output)
         else:
             write_report(inspect_zip(args.path), args.output)
-    except (OSError, ValueError, UnsafeArchiveError) as exc:
+    except (OSError, ValueError, UnsafeArchiveError, DeploymentPlanError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
     return 0
