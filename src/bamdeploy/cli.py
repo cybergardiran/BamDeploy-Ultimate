@@ -21,11 +21,11 @@ from bamdeploy.deployment import DeploymentPlanError, create_deployment_plan
 from bamdeploy.dns import DNSCheckError, check_dns_records
 from bamdeploy.execution_policy import ExecutionPolicyError, validate_review_manifest
 from bamdeploy.executor import SandboxExecutionError, execute_sandbox_manifest
+from bamdeploy.health import HealthCheckError
 from bamdeploy.host_executor import HostExecutionError, execute_host_staging
 from bamdeploy.host_preflight import inspect_ubuntu_host
-from bamdeploy.health import HealthCheckError
-from bamdeploy.monitor import monitor_service
 from bamdeploy.immutability import seal_release
+from bamdeploy.monitor import monitor_service
 from bamdeploy.nginx_apply import NginxApplyError, apply_nginx_site
 from bamdeploy.operations import create_execution_manifest
 from bamdeploy.releases import (
