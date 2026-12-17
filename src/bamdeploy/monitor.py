@@ -43,7 +43,7 @@ def monitor_service(
             service = {"available": True, "status": "probe-failed", "active": False}
     http = None
     if health_url is not None:
-        http = check_http_health(health_url, timeout=timeout)
+        http = health.check_http_health(health_url, timeout=timeout)
     healthy = bool(service.get("active")) and (http is None or bool(http["healthy"]))
     return {
         "unit": unit_name,
