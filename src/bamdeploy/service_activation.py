@@ -5,10 +5,12 @@ managed current symlink and one explicitly named systemd unit.
 """
 from __future__ import annotations
 
+import os
 import re
 import shutil
 import subprocess
 import time
+from urllib.parse import urlsplit
 from pathlib import Path
 from typing import Any
 
@@ -66,6 +68,15 @@ def activate_release_with_systemd(
         raise ServiceActivationError("HTTP request timeout must be between 0.2 and 10 seconds.")
     if apply and not approve_mutations:
         raise ServiceActivationError("--approve-mutations is required with --apply.")
+    parsed_health = urlsplit(health_url)
+    if (
+        parsed_health.scheme not in {"http", "https"}
+        or not parsed_health.hostname
+        or parsed_health.username is not None
+        or parsed_health.password is not None
+        or parsed_health.fragment
+    ):
+        raise ServiceActivationError("Health URL must be HTTP(S), without credentials or fragment.")
 
     try:
         verification = verify_release(site_root, release_id)
@@ -82,6 +93,10 @@ def activate_release_with_systemd(
     if raw_target.is_absolute() or len(raw_target.parts) != 2 or raw_target.parts[0] != "releases":
         raise ServiceActivationError("Current symlink is outside the managed releases layout.")
     previous_release = raw_target.parts[1]
+    try:
+        verify_release(root, previous_release)
+    except ReleaseError as exc:
+        raise ServiceActivationError("Previous active release is invalid; rollback target cannot be trusted.") from exc
     if previous_release == release_id:
         raise ServiceActivationError("Requested release is already active.")
     if not (root / "releases" / previous_release).is_dir():
@@ -102,8 +117,6 @@ def activate_release_with_systemd(
     if not apply:
         return plan
 
-    import os
-
     if os.geteuid() != 0:
         raise ServiceActivationError("Applying systemd-coordinated activation requires root.")
     systemctl = shutil.which("systemctl")
@@ -116,7 +129,7 @@ def activate_release_with_systemd(
     was_active = state.returncode == 0
 
     try:
-        switched = activate_release(root, release_id)
+        activate_release(root, release_id)
     except ReleaseError as exc:
         raise ServiceActivationError(f"Release switch was refused: {exc}") from exc
 
