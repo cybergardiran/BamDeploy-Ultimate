@@ -42,7 +42,7 @@
 - [x] PostgreSQL restore into a new database only, explicit approval and no-overwrite semantics
 - [x] Disposable PostgreSQL 16 backup/restore round-trip CI
 - [x] PostgreSQL backup-first SQL migration command with verified backup, explicit approval and single-transaction execution
-- [ ] Database inventory and cross-engine migration orchestration
+- [x] Read-only PostgreSQL/MySQL/MariaDB database inventory (client-config authentication; no passwords in CLI arguments)\n- [ ] Cross-engine migration orchestration
 - [x] Read-only TLS certificate, hostname/trust and expiry inspection CLI
 - [ ] DNS and certificate issuance/renewal adapters
 - [x] One-shot read-only systemd service and HTTP health monitor (no history, alerting or scheduler)

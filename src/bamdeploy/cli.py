@@ -16,6 +16,7 @@ from bamdeploy.database import (
     restore_postgresql_to_new_database,
     verify_postgresql_backup,
 )
+from bamdeploy.database_inventory import DatabaseInventoryError, inventory_databases
 from bamdeploy.database_migrate import MigrationError, migrate_postgresql_with_backup
 from bamdeploy.deployment import DeploymentPlanError, create_deployment_plan
 from bamdeploy.dns import DNSCheckError, check_dns_records
@@ -261,6 +262,12 @@ def main() -> int:
     nginx_apply.add_argument("--approve-mutations", action="store_true")
     nginx_apply.add_argument("--replace-existing", action="store_true")
     nginx_apply.add_argument("--actor", default="local-operator")
+    db_inventory = sub.add_parser("db-inventory", help="Read-only PostgreSQL/MySQL database inventory; credentials come from client config")
+    db_inventory.add_argument("--engine", choices=["postgresql", "mysql", "mariadb"], required=True)
+    db_inventory.add_argument("--host", default="localhost")
+    db_inventory.add_argument("--port", type=int)
+    db_inventory.add_argument("--username")
+    db_inventory.add_argument("--timeout", type=int, default=15)
     sub.add_parser("doctor", help="Read-only host capability report; no service or config changes")
     sub.add_parser("host-preflight", help="Read-only Ubuntu compatibility and resource preflight; installs nothing")
     monitor = sub.add_parser("monitor", help="One-shot read-only systemd and optional HTTP health check")
@@ -450,6 +457,17 @@ def main() -> int:
         try:
             write_report(create_build_plan(args.path), args.output)
         except (OSError, ValueError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
+        return 0
+
+    if args.command == "db-inventory":
+        try:
+            write_report(inventory_databases(
+                args.engine, host=args.host, port=args.port,
+                username=args.username, timeout=args.timeout,
+            ), None)
+        except (DatabaseInventoryError, OSError) as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
             return 2
         return 0
