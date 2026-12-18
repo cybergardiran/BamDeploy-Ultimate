@@ -44,7 +44,7 @@
 - [x] PostgreSQL backup-first SQL migration command with verified backup, explicit approval and single-transaction execution
 - [x] Read-only PostgreSQL/MySQL/MariaDB database inventory (client-config authentication; no passwords in CLI arguments)\n- [ ] Cross-engine migration orchestration
 - [x] Read-only TLS certificate, hostname/trust and expiry inspection CLI
-- [ ] DNS and certificate issuance/renewal adapters
+- [x] Read-only DNS A/AAAA preflight and optional expected-address comparison\n- [ ] DNS and certificate issuance/renewal adapters
 - [x] One-shot read-only systemd service and HTTP health monitor (no history, alerting or scheduler)
 - [ ] Monitoring history, alerting and centralized audit history
 - [ ] DirectAdmin adapter through verified official interfaces only
