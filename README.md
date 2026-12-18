@@ -10,7 +10,8 @@ Safety-first Linux project inspection, signed release staging, and guarded deplo
 - ZIP safety inspection and bounded extraction into a new inactive release.
 - JSON reports, unit tests and GitHub Actions CI.
 - Read-only host capability doctor for systemd, Nginx, Apache and PHP-FPM binary/version presence.
-- Read-only Ubuntu host preflight and one-shot systemd/HTTP health monitor (no provisioning or service mutations).\n- Read-only PostgreSQL, MySQL and MariaDB database inventory using client-side credential files; no passwords in CLI arguments.
+- Read-only Ubuntu host preflight and one-shot systemd/HTTP health monitor (no provisioning or service mutations).
+- Read-only PostgreSQL, MySQL and MariaDB database inventory using client-side credential files; no passwords in CLI arguments.
 - Review-only framework build recipe planner for Node.js, Composer/PHP and Python projects; never executes project commands.
 - Typed, review-only execution manifests with a strict operation allowlist, deterministic operation IDs, approval requirements and no shell execution.
 - Release/shared layout, atomic activation and guarded manual rollback primitives.
