@@ -8,6 +8,7 @@ from pathlib import Path
 
 from bamdeploy.archive import UnsafeArchiveError, inspect_zip
 from bamdeploy.backup import BackupError, create_filesystem_backup, restore_filesystem_backup
+from bamdeploy.build_plan import create_build_plan
 from bamdeploy.capabilities import probe_host_capabilities
 from bamdeploy.database import (
     DatabaseBackupError,
@@ -20,8 +21,11 @@ from bamdeploy.deployment import DeploymentPlanError, create_deployment_plan
 from bamdeploy.dns import DNSCheckError, check_dns_records
 from bamdeploy.execution_policy import ExecutionPolicyError, validate_review_manifest
 from bamdeploy.executor import SandboxExecutionError, execute_sandbox_manifest
+from bamdeploy.health import HealthCheckError
 from bamdeploy.host_executor import HostExecutionError, execute_host_staging
+from bamdeploy.host_preflight import inspect_ubuntu_host
 from bamdeploy.immutability import seal_release
+from bamdeploy.monitor import monitor_service
 from bamdeploy.nginx_apply import NginxApplyError, apply_nginx_site
 from bamdeploy.operations import create_execution_manifest
 from bamdeploy.releases import (
@@ -64,6 +68,7 @@ def main() -> int:
     for name, help_text in [
         ("scan", "Read-only project stack scan"),
         ("runtime", "Inspect declared runtime constraints without executing commands"),
+        ("build-plan", "Suggest framework dependency/build commands without executing them"),
     ]:
         command = sub.add_parser(name, help=help_text)
         command.add_argument("path")
@@ -257,6 +262,11 @@ def main() -> int:
     nginx_apply.add_argument("--replace-existing", action="store_true")
     nginx_apply.add_argument("--actor", default="local-operator")
     sub.add_parser("doctor", help="Read-only host capability report; no service or config changes")
+    sub.add_parser("host-preflight", help="Read-only Ubuntu compatibility and resource preflight; installs nothing")
+    monitor = sub.add_parser("monitor", help="One-shot read-only systemd and optional HTTP health check")
+    monitor.add_argument("--unit", required=True, help="Explicit systemd .service unit name")
+    monitor.add_argument("--health-url", help="Optional HTTP(S) health endpoint")
+    monitor.add_argument("--timeout", type=float, default=5.0)
     sub.add_parser("tui", help="Launch the interactive terminal inspector")
     archive = sub.add_parser("inspect-zip", help="Inspect ZIP without extracting")
     archive.add_argument("path")
@@ -436,9 +446,30 @@ def main() -> int:
             print(f"ERROR: {exc}", file=sys.stderr)
             return 2
 
+    if args.command == "build-plan":
+        try:
+            write_report(create_build_plan(args.path), args.output)
+        except (OSError, ValueError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
+        return 0
+
     if args.command == "doctor":
         write_report(probe_host_capabilities(), None)
         return 0
+
+    if args.command == "host-preflight":
+        write_report(inspect_ubuntu_host(), None)
+        return 0
+
+    if args.command == "monitor":
+        try:
+            report = monitor_service(args.unit, health_url=args.health_url, timeout=args.timeout)
+            write_report(report, None)
+            return 0 if report["healthy"] else 1
+        except (ValueError, HealthCheckError, OSError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
 
     if args.command == "tui":
         from bamdeploy.tui import main as tui_main

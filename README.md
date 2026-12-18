@@ -10,6 +10,8 @@ Safety-first Linux project inspection, signed release staging, and guarded deplo
 - ZIP safety inspection and bounded extraction into a new inactive release.
 - JSON reports, unit tests and GitHub Actions CI.
 - Read-only host capability doctor for systemd, Nginx, Apache and PHP-FPM binary/version presence.
+- Read-only Ubuntu host preflight and one-shot systemd/HTTP health monitor (no provisioning or service mutations).
+- Review-only framework build recipe planner for Node.js, Composer/PHP and Python projects; never executes project commands.
 - Typed, review-only execution manifests with a strict operation allowlist, deterministic operation IDs, approval requirements and no shell execution.
 - Release/shared layout, atomic activation and guarded manual rollback primitives.
 - Explicit shared-file and shared-directory symlinks for staged releases; no automatic copying or deletion.
@@ -48,6 +50,10 @@ bamdeploy restore-postgresql /secure/backups/app.dump --host 127.0.0.1 --usernam
 bamdeploy backup-files /path/to/data /secure/backups/data.zip
 bamdeploy restore-files /secure/backups/data.zip /path/to/new-restore
 bamdeploy doctor  # read-only host capability report
+bamdeploy host-preflight  # read-only Ubuntu baseline and resource inventory
+bamdeploy build-plan /path/to/project  # suggested dependency/build steps; does not execute
+bamdeploy monitor --unit catalog.service --health-url https://catalog.example.com/health  # one-shot read-only health report
+bamdeploy monitor --unit catalog.service --health-url https://catalog.example.com/health  # one-shot read-only health report
 bamdeploy tls-check example.com  # read-only TLS chain/hostname/expiry check
 bamdeploy nginx-config shop.example.com /var/www/shop.example.com/current/public
 # Nginx live adapter defaults to dry-run; applying requires root and explicit approval:

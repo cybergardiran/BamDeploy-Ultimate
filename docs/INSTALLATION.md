@@ -65,6 +65,18 @@ bamdeploy doctor
 
 This reports host OS/Python metadata and presence/version of selected service-manager and web-server binaries. It does not verify configuration syntax, virtual-host routing, PHP-FPM pool health, service status or TLS.
 
+## Ubuntu host preflight
+
+Run `bamdeploy host-preflight` to report the local distribution/version, whether it matches the Ubuntu 22.04/24.04 CI baseline, apt/dpkg availability, root-filesystem capacity and detected memory. It is read-only: it does not refresh apt metadata, install packages, contact the network, or change services. A supported-baseline result is not a production-readiness guarantee.
+
+## Review-only framework build plan
+
+Run `bamdeploy build-plan /path/to/project` to inspect known project manifests and suggest dependency/build steps for Node.js, Composer/PHP and Python projects. The command does not execute package managers, build scripts, containers or network operations. Review all suggested commands against the application documentation and deployment environment before running them. Docker files are detected but container orchestration is not generated.
+
+## One-shot service monitoring
+
+Use `bamdeploy monitor --unit catalog.service --health-url https://catalog.example.com/health` to inspect one explicit systemd service and optionally an HTTP health endpoint. The command is read-only and returns a non-zero status when either check is unhealthy. It is a one-shot probe only: it does not schedule checks, retain history, send alerts, or restart services.
+
 ## Constrained host staging (experimental)
 
 The host-stage command is a limited staging milestone, not a turnkey deployer. Run it only as a dedicated unprivileged deployment account. It refuses root, requires an existing target directory owned by that account, checks the target against an explicit site-root allowlist and requires an Ed25519 signature whose public key was trusted out-of-band.

@@ -6,6 +6,7 @@
 - [x] ZIP metadata safety inspection and bounded extraction
 - [x] JSON reports, unit tests and GitHub Actions CI
 - [x] Ubuntu 22.04/24.04 × Python 3.11–3.13 CI matrix
+- [x] Read-only Ubuntu host preflight for distro baseline, package-tool presence and basic resources
 - [ ] Expand project fixtures and VPS integration tests
 
 ## Phase 2 — analysis and TUI
@@ -13,6 +14,7 @@
 - [x] Runtime constraint inspection for Node.js, Python, PHP and Ruby
 - [x] Lockfile and runtime-manager file discovery (metadata only)
 - [x] Detect / plan / support matrix
+- [x] Review-only framework dependency/build recipe suggestions for Node.js, Composer/PHP and Python
 - [ ] Human-readable guided deployment workflow
 
 ## Phase 3 — controlled deployment engine
@@ -43,7 +45,8 @@
 - [ ] Database inventory and cross-engine migration orchestration
 - [x] Read-only TLS certificate, hostname/trust and expiry inspection CLI
 - [ ] DNS and certificate issuance/renewal adapters
-- [ ] Monitoring and centralized audit history
+- [x] One-shot read-only systemd service and HTTP health monitor (no history, alerting or scheduler)
+- [ ] Monitoring history, alerting and centralized audit history
 - [ ] DirectAdmin adapter through verified official interfaces only
 
 ## Phase 5 — release hardening and delivery
