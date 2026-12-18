@@ -16,8 +16,8 @@ from bamdeploy.database import (
     restore_postgresql_to_new_database,
     verify_postgresql_backup,
 )
-from bamdeploy.database_migrate import MigrationError, migrate_postgresql_with_backup
 from bamdeploy.database_inventory import DatabaseInventoryError, inventory_databases
+from bamdeploy.database_migrate import MigrationError, migrate_postgresql_with_backup
 from bamdeploy.deployment import DeploymentPlanError, create_deployment_plan
 from bamdeploy.dns import DNSCheckError, check_dns_records
 from bamdeploy.execution_policy import ExecutionPolicyError, validate_review_manifest
