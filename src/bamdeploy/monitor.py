@@ -6,9 +6,9 @@ import shutil
 import subprocess
 from typing import Any
 
+from . import health
 
-
-_UNIT = re.compile(r"^[A-Za-z0-9_.@:-]+\.service$")
+_UNIT = re.compile(r"^[A-Za-z0-9_.@:-]+\\.service$")
 
 
 def monitor_service(
